@@ -12,6 +12,11 @@ const DEFAULT_CLIENT_URL = 'http://localhost:5173';
 const SUPPORTED_NODE_ENVS = ['development', 'test', 'production'];
 const SUPPORTED_MONGODB_PREFIXES = ['mongodb://', 'mongodb+srv://'];
 const SUPPORTED_CLIENT_PROTOCOLS = ['http:', 'https:'];
+const DEFAULT_JWT_EXPIRES_IN = '1h';
+const JWT_SECRET_MIN_BYTES = 32;
+const JWT_SECRET_HEX_PATTERN = /^[0-9a-fA-F]+$/;
+const JWT_DURATION_PATTERN = /^([1-9]\d*)(ms|s|m|h|d|w|y)?$/;
+const SECONDS_PER_UNIT = { ms: 0.001, s: 1, m: 60, h: 3600, d: 86400, w: 604800, y: 31557600 };
 
 /**
  * Read server/.env as a plain object. Returns an empty object when the file
@@ -125,17 +130,76 @@ function loadConfig() {
   }
 
   const clientUrl = validateClientUrl(rawClientUrl);
+  const jwtSecret = environment.JWT_SECRET || '';
+  const jwtExpiresIn = environment.JWT_EXPIRES_IN || DEFAULT_JWT_EXPIRES_IN;
 
   return Object.freeze({
     nodeEnv,
     port,
     mongodbUri,
     clientUrl,
+    jwtSecret,
+    jwtExpiresIn,
     isProduction: nodeEnv === 'production',
     isDevelopment: nodeEnv === 'development',
   });
 }
 
+/**
+ * Validate a JWT expiration value. Accepts a positive number of seconds or a
+ * timespan with a unit, such as 15m, 1h or 7d. Returns the value for jsonwebtoken.
+ */
+function normalizeJwtExpiresIn(value) {
+  const match = JWT_DURATION_PATTERN.exec(value);
+  if (match) {
+    // JWT timestamps have whole-second precision.
+    const seconds = Math.floor(Number(match[1]) * SECONDS_PER_UNIT[match[2] ?? 's']);
+    if (seconds >= 1 && Number.isSafeInteger(seconds + Math.floor(Date.now() / 1000))) {
+      return seconds;
+    }
+  }
+
+  throw new Error(
+    'Invalid JWT_EXPIRES_IN: specify at least one second, for example 15m, 1h or 7d.'
+  );
+}
+
 const config = loadConfig();
+
+/**
+ * Read and validate the JWT settings when authentication is used.
+ *
+ * JWT_SECRET uses hexadecimal encoding. It must contain an even number of hex
+ * characters and decode to at least 32 bytes (64 hex characters). A missing
+ * secret must not stop the API or the health endpoint from starting.
+ */
+export function getJwtConfig() {
+  const secret = config.jwtSecret;
+
+  if (!secret) {
+    throw new Error('Authentication is not configured: JWT_SECRET is missing.');
+  }
+
+  if (
+    typeof secret !== 'string' ||
+    secret.length % 2 !== 0 ||
+    !JWT_SECRET_HEX_PATTERN.test(secret)
+  ) {
+    throw new Error(
+      'Invalid JWT_SECRET: use a hexadecimal secret of at least 64 characters (32 bytes).'
+    );
+  }
+
+  if (Buffer.from(secret, 'hex').length < JWT_SECRET_MIN_BYTES) {
+    throw new Error(
+      'Invalid JWT_SECRET: use a hexadecimal secret of at least 64 characters (32 bytes).'
+    );
+  }
+
+  return Object.freeze({
+    secret,
+    expiresIn: normalizeJwtExpiresIn(config.jwtExpiresIn),
+  });
+}
 
 export default config;
