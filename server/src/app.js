@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import config from './config/env.js';
 import healthRoutes from './routes/health.routes.js';
+import authRoutes from './routes/auth.routes.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { notFound } from './middleware/notFound.js';
 
@@ -32,6 +33,7 @@ app.use(express.json({ limit: JSON_BODY_LIMIT }));
 app.use(express.urlencoded({ extended: true, limit: URL_ENCODED_BODY_LIMIT }));
 
 app.use(`${API_PREFIX}/health`, healthRoutes);
+app.use(`${API_PREFIX}/auth`, authRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
