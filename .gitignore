@@ -1,0 +1,57 @@
+# Dependencies
+node_modules/
+.pnp/
+.pnp.js
+
+# Environment files (keep .env.example files tracked)
+.env
+.env.*
+!.env.example
+
+# Build output
+dist/
+build/
+out/
+.vite/
+
+# Coverage reports
+coverage/
+*.lcov
+.nyc_output/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Runtime data
+pids/
+*.pid
+*.seed
+*.pid.lock
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Editor and tool temporary files
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~
+*.local
+.eslintcache
+.cache/
+tmp/
+temp/
+
+# Test and tooling output
+.playwright/
+.cypress/
+*.tsbuildinfo
