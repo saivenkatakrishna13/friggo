@@ -3,7 +3,7 @@
 Cloud incident management system for engineering teams. Report, assign, investigate, monitor and
 resolve production incidents from one place.
 
-> **Current status:** The database models and authentication utilities are in place.
+> **Current status:** The backend supports registration, login and authenticated profile lookup.
 > The app currently displays the [system status page](#current-implementation-status).
 
 ## Problem statement
@@ -17,9 +17,9 @@ investigation progress, monitor status and capture the resolution.
 
 ## Planned features
 
-None of the features below are implemented yet. They are planned for later phases.
+The following user-facing features are planned for later phases.
 
-- User registration, login and logout with JWT authentication
+- Registration, login and logout screens
 - Role-based access control (for example: admin, engineer)
 - Incident reporting with severity and status tracking
 - Incident assignment to team members
@@ -147,7 +147,8 @@ This installs the root, client and server dependencies.
 ## Environment setup
 
 1. Copy `server/.env.example` to `server/.env` and set your values. You can use a local MongoDB
-   instance or a MongoDB Atlas cluster.
+   instance or a MongoDB Atlas cluster. For authentication, set `JWT_SECRET` to the output of
+   `openssl rand -hex 32`. Keep this value private. `JWT_EXPIRES_IN` defaults to `1h`.
 2. Copy `client/.env.example` to `client/.env`.
 3. For a local MongoDB, start `mongod` before the API server. For MongoDB Atlas, make sure your
    current IP address is allowed in the Atlas network access list and use your own connection
@@ -297,6 +298,22 @@ Unknown API routes return JSON with HTTP 404:
 }
 ```
 
+## Authentication API
+
+- `POST /api/v1/auth/register` accepts JSON with name, email and password. New accounts get
+  the engineer role. A duplicate email returns 409.
+- `POST /api/v1/auth/login` accepts email and password. Both endpoints return
+  `data.user` and `data.accessToken` on success.
+- `GET /api/v1/auth/me` requires `Authorization: Bearer <accessToken>` and returns the current
+  profile. Deactivated users lose access. Tokens otherwise remain valid until expiration.
+
+Registration allows 5 attempts per hour per IP and login allows 10 per 15 minutes per IP.
+Counters are local to each server process.
+
+Run `npm --prefix server test` for the isolated suite. To test persistence, start a local
+MongoDB instance on port 27017 and run `node --test server/checks/auth.mongo.js`. This check
+uses a randomly named local database and removes it afterward. It never uses the Atlas URI.
+
 ## Current implementation status
 
 Implemented in Phase 1:
@@ -323,8 +340,8 @@ See [Code0 development activities](docs/AI_USAGE.md) for the database plan and v
 
 Remaining work:
 
-- Authentication, user accounts, roles and permissions
+- Frontend authentication and permissions for incident operations
 - Incident services, controllers and endpoints
 - Dashboard pages and statistics
-- Database integration tests
+- Incident persistence tests
 - Deployment, Docker and CI configuration
