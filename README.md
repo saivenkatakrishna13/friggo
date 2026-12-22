@@ -3,8 +3,8 @@
 Cloud incident management system for engineering teams. Report, assign, investigate, monitor and
 resolve production incidents from one place.
 
-> **Current status:** Phase 1 — Project Setup and Foundation. Only the health API and a temporary
-> system status page are implemented. See [Current implementation status](#current-implementation-status).
+> **Current status:** The database models and authentication utilities are in place.
+> The app currently displays the [system status page](#current-implementation-status).
 
 ## Problem statement
 
@@ -20,7 +20,7 @@ investigation progress, monitor status and capture the resolution.
 None of the features below are implemented yet. They are planned for later phases.
 
 - User registration, login and logout with JWT authentication
-- Role-based access control (for example: admin, responder, viewer)
+- Role-based access control (for example: admin, engineer)
 - Incident reporting with severity and status tracking
 - Incident assignment to team members
 - Investigation timeline and notes
@@ -315,10 +315,16 @@ Implemented in Phase 1:
 - Client-side 404 page for unknown routes
 - Root development scripts, ESLint and Prettier configuration, documentation
 
-Not implemented (reserved for later phases):
+The backend also includes User, Incident and IncidentActivity models, password and token
+utilities, request validation and rate limiters. Run `npm --prefix server test` for all
+backend tests or `npm --prefix server run test:models` for offline schema tests.
+
+See [Code0 development activities](docs/AI_USAGE.md) for the database plan and validation review.
+
+Remaining work:
 
 - Authentication, user accounts, roles and permissions
-- Incident models, services, controllers and endpoints
+- Incident services, controllers and endpoints
 - Dashboard pages and statistics
-- Database models and seeding
+- Database integration tests
 - Deployment, Docker and CI configuration

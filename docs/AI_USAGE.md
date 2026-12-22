@@ -1,37 +1,29 @@
-# AI Usage Log — Code0 Development Activities
+# Code0 development activities
 
-This file records the mandatory Code0 development activities for IncidentFlow.
+## 1. Planning the database models
 
-## Rules
+I asked CodeZero in VS Code to inspect the backend and plan the user, incident and activity
+models. Its plan covered references, indexes, password protection, optimistic concurrency
+and offline tests. I used the plan as a checklist. Freebuff implemented the models.
 
-- Record one entry for each activity where Code0 is used.
-- Write entries only after the activity is complete.
-- Describe what happened truthfully. Do not add entries for activities where Code0 was not used.
-- Keep the prompts and the responses factual and short.
-- State clearly what was verified independently and how.
+The implementation was checked against the plan, including the User references, password
+serialization and incident indexes. All 46 original model tests passed offline. These tests
+check schema behavior and index declarations. Database-enforced uniqueness and concurrent
+writes still need integration tests.
 
-## Status
+## 2. Debugging incident resolution validation
 
-No Code0 activities have been recorded yet. Add a new entry below for each activity when it
-happens, using the template.
+I asked CodeZero to review User.js and Incident.js without editing files. It flagged a
+difference between synchronous and asynchronous validation and suggested conditional
+required fields.
 
-## Entry Template
+An independent offline check reproduced the problem. An incident marked resolved without
+notes, a resolution date or a resolver passed `validateSync()`. The same document failed
+`validate()` on all three fields.
 
-Copy this template for each new activity.
+Codex moved the rules from a pre-validation hook to schema validators and added three
+regression tests covering incomplete resolutions, date ordering and reopening incidents.
+All 49 model tests passed after the change. The complete backend suite passed 100 tests.
 
-### Activity N — <Activity name>
-
-- **Activity name:** <Short name of the activity>
-- **Date:** <YYYY-MM-DD>
-- **Objective:** <What the activity had to achieve>
-- **Prompt provided to Code0:** <The prompt or request given to Code0>
-- **Suggestions received:** <Summary of the suggestions or output from Code0>
-- **Implementation changes:** <Files and code changes made in the project>
-- **Independent verification:** <How the result was checked without Code0, for example build,
-  lint, tests, manual checks. Include the actual result.>
-- **Final outcome:** <What was accepted, changed or rejected, and why>
-- **Lessons learned:** <What to do differently in the next activity>
-
-## Activity Log
-
-<!-- Add completed activity entries below this line. -->
+For status changes, the service should load the full incident, update it and call `save()`.
+Query validators alone cannot check every field involved in a transition.
