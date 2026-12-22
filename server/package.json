@@ -13,6 +13,7 @@
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
     "lint": "eslint .",
+    "test:models": "node --test tests/models.test.js",
     "test:auth": "node --test tests/password.test.js tests/token.test.js tests/auth.validators.test.js tests/validate.test.js tests/rateLimiter.test.js",
     "test": "node --test"
   },
