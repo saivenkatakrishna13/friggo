@@ -137,6 +137,53 @@ export function getInitials(name) {
   return parts.map((part) => part[0]?.toUpperCase() ?? '').join('');
 }
 
+const RELATIVE_UNITS = [
+  ['year', 365 * SECONDS_PER_DAY],
+  ['month', 30 * SECONDS_PER_DAY],
+  ['week', 7 * SECONDS_PER_DAY],
+  ['day', SECONDS_PER_DAY],
+  ['hour', SECONDS_PER_HOUR],
+  ['minute', SECONDS_PER_MINUTE],
+];
+
+/**
+ * Short relative time such as "5 min ago". Falls back to the exact UTC date
+ * for values older than about a year or invalid timestamps.
+ */
+export function formatRelativeTime(timestamp, now = Date.now()) {
+  if (!timestamp) {
+    return EMPTY_VALUE;
+  }
+
+  const date = new Date(timestamp);
+  if (Number.isNaN(date.getTime())) {
+    return EMPTY_VALUE;
+  }
+
+  const diffSeconds = Math.round((now - date.getTime()) / 1000);
+  if (Math.abs(diffSeconds) < 45) {
+    return 'Just now';
+  }
+
+  const formatter =
+    typeof Intl !== 'undefined' && Intl.RelativeTimeFormat
+      ? new Intl.RelativeTimeFormat('en', { numeric: 'auto', style: 'short' })
+      : null;
+  const absolute = Math.abs(diffSeconds);
+
+  for (const [unit, seconds] of RELATIVE_UNITS) {
+    if (absolute >= seconds) {
+      const value = Math.round(diffSeconds / seconds);
+      if (unit === 'month' && Math.abs(value) >= 12) {
+        return formatUtcDateTime(timestamp);
+      }
+      return formatter ? formatter.format(-value, unit) : `${value} ${unit} ago`;
+    }
+  }
+
+  return 'Just now';
+}
+
 export function getStatusLabel(status) {
   return STATUS_LABELS[status] ?? status ?? EMPTY_VALUE;
 }

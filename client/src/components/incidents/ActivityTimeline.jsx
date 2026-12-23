@@ -12,6 +12,7 @@ import {
   UserRound,
   UserX,
 } from 'lucide-react';
+import UserAvatar from '@/components/common/UserAvatar';
 import {
   ACTIVITY_ACTION_LABELS,
   CATEGORY_LABELS,
@@ -19,7 +20,7 @@ import {
   PRIORITY_LABELS,
   STATUS_LABELS,
 } from '@/utils/constants';
-import { formatUtcDateTime } from '@/utils/format';
+import { formatRelativeTime, formatUtcDateTime } from '@/utils/format';
 
 const ACTION_ICONS = {
   incident_created: CircleDot,
@@ -34,15 +35,26 @@ const ACTION_ICONS = {
   reopened: RotateCcw,
 };
 
-function getActionLabel(action) {
-  if (ACTIVITY_ACTION_LABELS[action]) {
-    return ACTIVITY_ACTION_LABELS[action];
-  }
+const ACTION_LABELS = {
+  ...ACTIVITY_ACTION_LABELS,
+  assigned: 'Assigned',
+  reassigned: 'Reassigned',
+  unassigned: 'Unassigned',
+  status_changed: 'Status changed',
+  priority_changed: 'Priority changed',
+  incident_updated: 'Details updated',
+  comment_added: 'Comment',
+  resolved: 'Resolved',
+  reopened: 'Reopened',
+};
 
+function getActionLabel(action) {
+  if (ACTION_LABELS[action]) {
+    return ACTION_LABELS[action];
+  }
   if (typeof action === 'string' && action.length > 0) {
     return action.replaceAll('_', ' ');
   }
-
   return 'Activity';
 }
 
@@ -50,7 +62,15 @@ function getFieldLabel(field) {
   return CHANGE_FIELD_LABELS[field] ?? field ?? 'Field';
 }
 
-function formatChangeValue(field, value) {
+function formatChangeValue(field, value, resolveUser) {
+  if (field === 'assignedTo' || field === 'resolvedBy') {
+    if (value === null || value === undefined || value === '') {
+      return field === 'assignedTo' ? 'Unassigned' : 'None';
+    }
+    const name = resolveUser?.(value);
+    return name || 'Unknown user';
+  }
+
   if (value === null || value === undefined || value === '') {
     return 'None';
   }
@@ -74,11 +94,17 @@ function formatChangeValue(field, value) {
   if (field === 'category' && CATEGORY_LABELS[text]) {
     return CATEGORY_LABELS[text];
   }
+  if (field === 'resolvedAt') {
+    const formatted = formatUtcDateTime(text);
+    return formatted === '—' ? text : formatted;
+  }
 
   return text;
 }
 
-export default function ActivityTimeline({ activities }) {
+const LONG_FIELDS = new Set(['description', 'resolutionNotes']);
+
+export default function ActivityTimeline({ activities, resolveUser }) {
   return (
     <ol className="relative space-y-5 border-l border-border pl-6">
       {activities.map((activity) => {
@@ -86,49 +112,97 @@ export default function ActivityTimeline({ activities }) {
         const actorName = activity.actor?.name || 'Unknown user';
         const changes = Array.isArray(activity.changes) ? activity.changes : [];
         const message = typeof activity.message === 'string' ? activity.message : '';
+        const relative = formatRelativeTime(activity.createdAt);
+        const exact = formatUtcDateTime(activity.createdAt);
+        const isComment = activity.action === 'comment_added';
+        const showMessage =
+          message && (changes.length === 0 || isComment || activity.action === 'reopened');
 
         return (
-          <li key={activity.id} className="relative">
+          <li key={activity.id} className="timeline-enter relative">
             <span className="absolute top-0 -left-[37px] flex size-7 items-center justify-center rounded-full border border-border bg-surface text-muted-foreground">
               <Icon className="size-3.5" aria-hidden="true" />
             </span>
 
             <div className="min-w-0">
-              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                <h3 className="text-sm font-semibold text-foreground">
-                  {getActionLabel(activity.action)}
-                </h3>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="flex items-center gap-1.5">
+                  <UserAvatar name={actorName} size="sm" />
+                  <h3 className="text-sm font-semibold text-foreground">
+                    {getActionLabel(activity.action)}
+                  </h3>
+                </span>
                 <p className="text-xs text-muted-foreground">
                   by <span className="text-secondary-foreground">{actorName}</span>
                 </p>
               </div>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                {formatUtcDateTime(activity.createdAt)}
+
+              <p className="mt-1 text-xs text-muted-foreground">
+                <time
+                  dateTime={activity.createdAt || undefined}
+                  title={exact}
+                  aria-label={`${relative}. Exact time: ${exact}`}
+                  tabIndex={0}
+                  className="rounded-sm underline decoration-dotted underline-offset-2 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+                >
+                  {relative}
+                </time>
               </p>
 
-              {message ? (
-                <p className="mt-2 text-sm leading-relaxed break-words whitespace-pre-wrap text-secondary-foreground">
+              {showMessage ? (
+                <p
+                  className={
+                    isComment
+                      ? 'mt-2 rounded-lg border border-border bg-surface/60 px-3 py-2 text-sm leading-relaxed break-words whitespace-pre-wrap text-secondary-foreground'
+                      : 'mt-2 text-sm leading-relaxed break-words whitespace-pre-wrap text-secondary-foreground'
+                  }
+                >
                   {message}
                 </p>
               ) : null}
 
               {changes.length > 0 ? (
                 <dl className="mt-2.5 space-y-2 rounded-lg border border-border bg-background/60 p-3 text-xs">
-                  {changes.map((change, index) => (
-                    <div key={`${activity.id}-change-${index}`}>
-                      <dt className="font-medium text-muted-foreground">
-                        {getFieldLabel(change.field)}
-                      </dt>
-                      <dd className="mt-1 flex flex-wrap items-center gap-1.5 break-words text-secondary-foreground">
-                        <span>{formatChangeValue(change.field, change.previousValue)}</span>
-                        <ArrowRight
-                          className="size-3 shrink-0 text-muted-foreground"
-                          aria-label="changed to"
-                        />
-                        <span>{formatChangeValue(change.field, change.newValue)}</span>
-                      </dd>
-                    </div>
-                  ))}
+                  {changes.map((change, index) => {
+                    const previousText = formatChangeValue(
+                      change.field,
+                      change.previousValue,
+                      resolveUser
+                    );
+                    const nextText = formatChangeValue(change.field, change.newValue, resolveUser);
+                    const long = LONG_FIELDS.has(change.field);
+                    return (
+                      <div key={`${activity.id}-change-${index}`}>
+                        <dt className="font-medium text-muted-foreground">
+                          {getFieldLabel(change.field)}
+                        </dt>
+                        <dd className="mt-1 flex flex-wrap items-start gap-1.5 text-secondary-foreground">
+                          <span
+                            className={
+                              long
+                                ? 'min-w-0 flex-1 basis-full break-words whitespace-pre-wrap line-through decoration-muted-foreground/60'
+                                : 'min-w-0 break-words whitespace-pre-wrap'
+                            }
+                          >
+                            {previousText}
+                          </span>
+                          <ArrowRight
+                            className="mt-0.5 size-3 shrink-0 text-muted-foreground"
+                            aria-label="changed to"
+                          />
+                          <span
+                            className={
+                              long
+                                ? 'min-w-0 flex-1 basis-full break-words whitespace-pre-wrap'
+                                : 'min-w-0 break-words whitespace-pre-wrap'
+                            }
+                          >
+                            {nextText}
+                          </span>
+                        </dd>
+                      </div>
+                    );
+                  })}
                 </dl>
               ) : null}
             </div>
