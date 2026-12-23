@@ -4,16 +4,19 @@ import AuthProvider from '@/auth/AuthProvider';
 import { queryClient } from '@/lib/queryClient';
 import AppRoutes from '@/routes/AppRoutes';
 import ThemeProvider from '@/theme/ThemeProvider';
+import ToastProvider from '@/toast/ToastProvider';
 
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
-        <AuthProvider>
-          <BrowserRouter>
-            <AppRoutes />
-          </BrowserRouter>
-        </AuthProvider>
+        <ToastProvider>
+          <AuthProvider>
+            <BrowserRouter>
+              <AppRoutes />
+            </BrowserRouter>
+          </AuthProvider>
+        </ToastProvider>
       </ThemeProvider>
     </QueryClientProvider>
   );

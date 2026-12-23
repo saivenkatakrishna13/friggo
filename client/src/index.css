@@ -247,6 +247,103 @@
   }
 }
 
+@keyframes overlay-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes dialog-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes drawer-enter {
+  from {
+    transform: translateX(24px);
+    opacity: 0.6;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes toast-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes timeline-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes success-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  60% {
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@layer utilities {
+  .overlay-enter {
+    animation: overlay-fade-in 160ms ease-out both;
+  }
+
+  .dialog-enter {
+    animation: dialog-enter 200ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  .drawer-enter {
+    animation: drawer-enter 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  .toast-enter {
+    animation: toast-enter 200ms ease-out both;
+  }
+
+  .timeline-enter {
+    animation: timeline-enter 220ms ease-out both;
+  }
+
+  .success-pop {
+    animation: success-pop 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  .press-feedback {
+    @apply transition-transform duration-150 active:scale-[0.97];
+  }
+}
+
 @keyframes network-signal-flow {
   from {
     stroke-dashoffset: 52;
