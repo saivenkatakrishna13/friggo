@@ -6,7 +6,7 @@ import PasswordInput from '@/components/common/PasswordInput';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { usePageTitle } from '@/hooks/usePageTitle';
-import { getErrorMessage } from '@/utils/errors';
+import { getErrorMessage, isOfflineError } from '@/utils/errors';
 import {
   getAuthQueryForReturnTo,
   getSafeReturnPath,
@@ -81,7 +81,11 @@ export default function RegisterPage() {
       });
       navigate(returnTo, { replace: true });
     } catch (error) {
-      if (error?.status === 409) {
+      if (isOfflineError(error)) {
+        setSubmitError(
+          'We could not confirm registration. Your account may already exist. Wait a minute, then try signing in before registering again.'
+        );
+      } else if (error?.status === 409) {
         const message = error.message || 'An account with this email already exists';
         setErrors((current) => ({ ...current, email: message }));
         setSubmitError(message);

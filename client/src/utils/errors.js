@@ -28,7 +28,7 @@ export function getErrorMessage(error, fallback = 'Something went wrong. Please 
   }
 
   if (isOfflineError(error)) {
-    return 'Cannot reach the IncidentFlow API. Check your connection and try again.';
+    return 'Cannot reach the IncidentFlow API. Check your connection. The service may take a minute to start after inactivity.';
   }
 
   if (typeof error.message === 'string' && error.message.trim().length > 0) {
