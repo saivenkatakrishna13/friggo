@@ -12,7 +12,6 @@ const {
   Incident,
   authHeaderFor,
   createFakeUser,
-  createQuery,
   createTestApp,
   mongoose,
   request,
@@ -77,17 +76,12 @@ function setupDashboard({
   recentIncidents = [],
 } = {}) {
   stubUserLookup([actor]);
-  const aggregateCalls = stubMethod(Incident, 'aggregate', async () => aggregateResult);
-  let capturedFindFilter;
-  let capturedState = null;
-  const findCalls = stubMethod(Incident, 'find', (filter) => {
-    capturedFindFilter = filter;
-    return createQuery((state) => {
-      capturedState = state;
-      return recentIncidents;
-    });
-  });
-
+  const aggregateCalls = stubMethod(Incident, 'aggregate', async () =>
+    aggregateResult.map((row) => ({ ...row, recentIncidents }))
+  );
+  const findCalls = stubMethod(Incident, 'find', () =>
+    assert.fail('Dashboard must use one aggregation')
+  );
   return {
     app: createTestApp(),
     token: authHeaderFor(actor),
@@ -95,8 +89,6 @@ function setupDashboard({
     aggregateCalls,
     findCalls,
     getPipeline: (index = 0) => aggregateCalls[index]?.[0],
-    getFindFilter: () => capturedFindFilter,
-    getState: () => capturedState,
   };
 }
 
@@ -134,7 +126,6 @@ test('GET /api/v1/dashboard/stats allows both roles to see the same team data', 
     },
   ];
   const aggregateCalls = stubMethod(Incident, 'aggregate', async () => aggregateResult);
-  stubMethod(Incident, 'find', () => createQuery(() => []));
   const app = createTestApp();
 
   const engineerResponse = await request(app)
@@ -331,17 +322,18 @@ test('GET /api/v1/dashboard/stats maps aggregates, fills missing enum days and r
   assert.ok(!text.includes('secret resolution'));
   assert.ok(!text.includes('__v'));
 
-  const state = setup.getState();
-  assert.equal(state.lean, true);
-  assert.deepEqual(state.sort, { createdAt: -1, _id: -1 });
-  assert.equal(state.limit, 5);
-  assert.ok(!state.select.includes('description'));
-  assert.ok(!state.select.includes('resolutionNotes'));
-  assert.ok(!state.select.includes('passwordHash'));
-  assert.deepEqual(state.populate, [
-    { path: 'reportedBy', select: 'name' },
-    { path: 'assignedTo', select: 'name' },
-  ]);
+  const stages = setup.getPipeline()[0].$facet.recentIncidents;
+  assert.deepEqual(stages[0], { $sort: { createdAt: -1, _id: -1 } });
+  assert.equal(stages[1].$limit, 5);
+  for (const key of ['description', 'resolutionNotes', 'passwordHash'])
+    assert.ok(!(key in stages[2].$project));
+  const lookups = stages.filter((stage) => stage.$lookup).map((stage) => stage.$lookup);
+  assert.deepEqual(
+    lookups.map((item) => item.as),
+    ['reportedBy', 'assignedTo']
+  );
+  for (const lookup of lookups) assert.deepEqual(lookup.pipeline, [{ $project: { name: 1 } }]);
+  assert.equal(setup.findCalls.length, 0);
 });
 
 test('GET /api/v1/dashboard/stats pipeline uses bounded UTC trend buckets and ObjectId comparisons', async () => {

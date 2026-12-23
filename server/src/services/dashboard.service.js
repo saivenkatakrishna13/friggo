@@ -66,10 +66,34 @@ function isActiveExpression() {
   return { $ne: ['$status', INCIDENT_STATUSES.RESOLVED] };
 }
 
+function recentIncidentStages() {
+  const projection = Object.fromEntries(
+    INCIDENT_SUMMARY_PROJECTION.split(' ').map((field) => [field, 1])
+  );
+  return [
+    { $sort: { createdAt: -1, _id: -1 } },
+    { $limit: RECENT_INCIDENT_LIMIT },
+    { $project: projection },
+    ...INCIDENT_SUMMARY_POPULATE.flatMap(({ path }) => [
+      {
+        $lookup: {
+          from: 'users',
+          localField: path,
+          foreignField: '_id',
+          pipeline: [{ $project: { name: 1 } }],
+          as: path,
+        },
+      },
+      { $set: { [path]: { $first: '$' + path } } },
+    ]),
+  ];
+}
+
 function buildStatsPipeline({ actorObjectId, trendStart, trendEnd }) {
   return [
     {
       $facet: {
+        recentIncidents: recentIncidentStages(),
         totals: [
           {
             $group: {
@@ -173,17 +197,9 @@ export async function getDashboardStats({ actorId } = {}) {
   const trendEnd = new Date(todayStartMs + DAY_IN_MS);
   const pipeline = buildStatsPipeline({ actorObjectId, trendStart, trendEnd });
 
-  const [aggregationResult, recentIncidents] = await Promise.all([
-    Incident.aggregate(pipeline),
-    Incident.find()
-      .sort({ createdAt: -1, _id: -1 })
-      .limit(RECENT_INCIDENT_LIMIT)
-      .select(INCIDENT_SUMMARY_PROJECTION)
-      .populate(INCIDENT_SUMMARY_POPULATE)
-      .lean(),
-  ]);
-
-  const facets = Array.isArray(aggregationResult) ? (aggregationResult[0] ?? {}) : {};
+  // All facets consume the same incidents even when new reports arrive.
+  const [facets = {}] = await Incident.aggregate(pipeline);
+  const { recentIncidents } = facets;
   const totals = Array.isArray(facets.totals) ? (facets.totals[0] ?? {}) : {};
   const createdCounts = mapDailyCounts(facets.createdTrend);
   const resolvedCounts = mapDailyCounts(facets.resolvedTrend);
