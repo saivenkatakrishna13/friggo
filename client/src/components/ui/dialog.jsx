@@ -89,7 +89,7 @@ export default function Modal({
       }
 
       if (event.key === 'Escape') {
-        if (preventCloseRef.current) {
+        if (event.defaultPrevented || event.isComposing || preventCloseRef.current) {
           return;
         }
         event.preventDefault();
@@ -205,7 +205,7 @@ export default function Modal({
             }}
             aria-label="Close dialog"
             disabled={preventClose}
-            className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
           >
             <X className="size-4" aria-hidden="true" />
           </button>
