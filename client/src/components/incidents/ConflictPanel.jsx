@@ -17,6 +17,9 @@ export default function ConflictPanel({
   }
 
   const stale = conflict.type === CONFLICT_TYPES.STALE_VERSION;
+  const message = stale
+    ? 'Someone saved a change to this incident after you opened it. Your input is kept. Load the latest version to see what changed, then confirm your edit.'
+    : conflict.message;
 
   return (
     <div
@@ -33,15 +36,9 @@ export default function ConflictPanel({
         />
         <div className="min-w-0">
           <p className="font-semibold text-foreground">
-            {stale ? 'Another user updated this incident' : 'The action could not be completed'}
+            {stale ? 'Someone else saved this incident first' : 'The action could not be completed'}
           </p>
-          <p className="mt-0.5 break-words text-muted-foreground">{conflict.message}</p>
-          {stale ? (
-            <p className="mt-1 text-xs text-muted-foreground">
-              Your input is kept. Load the latest version, review the differences, then confirm to
-              submit again.
-            </p>
-          ) : null}
+          <p className="mt-0.5 break-words text-muted-foreground">{message}</p>
         </div>
       </div>
       {stale && onLoadLatest ? (

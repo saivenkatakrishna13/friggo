@@ -248,11 +248,11 @@ export default function AssignIncidentDialog({ open, incident, onClose, onFetchL
           <div className="rounded-lg border border-border bg-surface/60 p-3 text-sm">
             <p className="font-medium">Confirm resubmission on the latest version</p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Latest version is {latest.version}. Current assignee on the server:{' '}
+              The latest save has{' '}
               <span className="font-medium text-foreground">
                 {latest.assignedTo?.name || 'Unassigned'}
-              </span>
-              . Your choice:{' '}
+              </span>{' '}
+              as the assignee. Your choice:{' '}
               <span className="font-medium text-foreground">
                 {selected === null
                   ? 'Unassign'

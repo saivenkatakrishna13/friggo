@@ -101,7 +101,7 @@ export default function IncidentActivitySection({
                 onClick={() => setFilter(item.id)}
                 aria-pressed={filter === item.id}
                 className={cn(
-                  'press-feedback cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none',
+                  'press-feedback cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
                   filter === item.id
                     ? 'bg-accent text-accent-foreground'
                     : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground'
@@ -113,7 +113,7 @@ export default function IncidentActivitySection({
           </div>
         </div>
         <p className="mt-2 text-[11px] text-muted-foreground">
-          Filters apply to the loaded activity. Use Load more to include older events.
+          Filters apply to the activity loaded so far.
         </p>
 
         <div className="mt-5">

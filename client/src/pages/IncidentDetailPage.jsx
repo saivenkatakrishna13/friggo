@@ -80,7 +80,7 @@ function MissingIncident({ back }) {
     <div className="mx-auto max-w-xl space-y-4">
       <Link
         to={back.path}
-        className="inline-flex items-center gap-1.5 rounded-md text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+        className="inline-flex items-center gap-1.5 rounded-md text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       >
         <ArrowLeft className="size-4" aria-hidden="true" />
         {back.label}
@@ -276,7 +276,7 @@ function IncidentWorkspace({ id }) {
       <div className="mx-auto max-w-3xl space-y-4">
         <Link
           to={back.path}
-          className="inline-flex items-center gap-1.5 rounded-md text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+          className="inline-flex items-center gap-1.5 rounded-md text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
           <ArrowLeft className="size-4" aria-hidden="true" />
           {back.label}
@@ -330,7 +330,7 @@ function IncidentWorkspace({ id }) {
     <div className="space-y-4">
       <Link
         to={back.path}
-        className="inline-flex items-center gap-1.5 rounded-md text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+        className="inline-flex items-center gap-1.5 rounded-md text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       >
         <ArrowLeft className="size-4" aria-hidden="true" />
         {back.label}
@@ -341,7 +341,7 @@ function IncidentWorkspace({ id }) {
           <li>
             <Link
               to="/dashboard"
-              className="rounded-sm transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+              className="rounded-sm transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
               Dashboard
             </Link>
@@ -352,7 +352,7 @@ function IncidentWorkspace({ id }) {
           <li>
             <Link
               to="/incidents"
-              className="rounded-sm transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+              className="rounded-sm transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
               Incidents
             </Link>
@@ -648,10 +648,6 @@ function IncidentWorkspace({ id }) {
                 <dd className="mt-1 text-xs text-secondary-foreground">
                   {formatUtcDateTime(incident.updatedAt)}
                 </dd>
-              </div>
-              <div className="flex items-center justify-between gap-3 border-t border-border pt-3.5">
-                <dt className="text-xs text-muted-foreground">Version</dt>
-                <dd className="mono-id text-secondary-foreground">{incident.version}</dd>
               </div>
             </dl>
           </section>

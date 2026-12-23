@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/input';
 import { useResolveIncident } from '@/hooks/useIncidents';
 import { useToast } from '@/toast/useToast';
+import { STATUS_LABELS } from '@/utils/constants';
 import { getErrorMessage } from '@/utils/errors';
 import { CONFLICT_TYPES, classifyIncidentConflict } from '@/utils/incidentConflicts';
 import { LIMITS, validateResolutionNotes } from '@/utils/incidentMutations';
@@ -129,7 +130,7 @@ export default function ResolveIncidentDialog({ open, incident, onClose, onFetch
       open={open}
       onClose={handleClose}
       title="Resolve incident"
-      description="Record what fixed the incident. The server sets the resolver and time."
+      description="Record what fixed the incident. The resolver and the time are recorded automatically."
       preventClose={submitting && !success}
       footer={
         success ? null : (
@@ -161,7 +162,7 @@ export default function ResolveIncidentDialog({ open, incident, onClose, onFetch
           </span>
           <p className="text-sm font-semibold">Incident resolved</p>
           <p className="text-xs text-muted-foreground">
-            Resolution notes, resolver and time were saved by the server.
+            Resolution notes, the resolver and the time are saved.
           </p>
         </div>
       ) : (
@@ -206,8 +207,7 @@ export default function ResolveIncidentDialog({ open, incident, onClose, onFetch
               </p>
             ) : (
               <p id="resolve-notes-hint" className="mt-1.5 text-xs text-muted-foreground">
-                Required. Whitespace-only text is rejected. The incident moves to Resolved and
-                leaves Monitoring.
+                Required. The incident moves to Resolved.
               </p>
             )}
           </div>
@@ -224,8 +224,8 @@ export default function ResolveIncidentDialog({ open, incident, onClose, onFetch
             <div className="rounded-lg border border-border bg-surface/60 p-3">
               <p className="text-sm font-medium">Confirm resubmission on the latest version</p>
               <p className="mt-1 text-xs text-muted-foreground">
-                Latest version {latest.version}, status {latest.status}. Your resolution notes are
-                kept.
+                The latest save has status {STATUS_LABELS[latest.status] ?? latest.status}. Your
+                resolution notes are kept.
               </p>
               <Button
                 type="button"

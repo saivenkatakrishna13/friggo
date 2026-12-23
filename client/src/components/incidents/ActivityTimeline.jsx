@@ -143,7 +143,7 @@ export default function ActivityTimeline({ activities, resolveUser }) {
                   title={exact}
                   aria-label={`${relative}. Exact time: ${exact}`}
                   tabIndex={0}
-                  className="rounded-sm underline decoration-dotted underline-offset-2 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+                  className="rounded-sm underline decoration-dotted underline-offset-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                   {relative}
                 </time>
@@ -188,8 +188,9 @@ export default function ActivityTimeline({ activities, resolveUser }) {
                           </span>
                           <ArrowRight
                             className="mt-0.5 size-3 shrink-0 text-muted-foreground"
-                            aria-label="changed to"
+                            aria-hidden="true"
                           />
+                          <span className="sr-only">changed to</span>
                           <span
                             className={
                               long

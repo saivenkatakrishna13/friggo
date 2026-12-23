@@ -233,7 +233,7 @@ export default function EditIncidentDrawer({ open, incident, onClose, onFetchLat
         onClose={requestClose}
         variant="drawer"
         title="Edit incident"
-        description={`${incident.incidentNumber} · Version ${effectiveBase?.version}`}
+        description={incident.incidentNumber}
         preventClose={submitting}
         footer={
           <>
@@ -282,8 +282,8 @@ export default function EditIncidentDrawer({ open, incident, onClose, onFetchLat
             <div className="space-y-2.5 rounded-lg border border-border bg-surface/60 p-3">
               <p className="text-sm font-semibold">Review changes against the latest version</p>
               <p className="text-xs text-muted-foreground">
-                Latest version {latest.version}, updated {formatUtcDateTime(latest.updatedAt)}. Your
-                input is kept. Nothing is sent until you confirm.
+                Latest save: {formatUtcDateTime(latest.updatedAt)}. Your input is kept. Nothing is
+                sent until you confirm.
               </p>
               <ul className="space-y-2 text-xs">
                 {changedFields.map((field) => (

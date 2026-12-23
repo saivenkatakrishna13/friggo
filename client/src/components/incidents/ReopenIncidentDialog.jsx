@@ -11,6 +11,7 @@ import { useToast } from '@/toast/useToast';
 import { getErrorMessage } from '@/utils/errors';
 import { CONFLICT_TYPES, classifyIncidentConflict } from '@/utils/incidentConflicts';
 import { canProvideReopenAssignee, toIdString } from '@/utils/incidentPermissions';
+import { STATUS_LABELS } from '@/utils/constants';
 import { LIMITS, validateReopenReason } from '@/utils/incidentMutations';
 import { formatUtcDateTime } from '@/utils/format';
 
@@ -176,8 +177,8 @@ export default function ReopenIncidentDialog({ open, incident, onClose, onFetchL
             </div>
           </dl>
           <p className="mt-2.5 text-xs text-muted-foreground">
-            The previous resolution is kept in the activity history. The incident returns to
-            Investigating and its current resolution fields are cleared.
+            The previous resolution stays in the activity history. The incident returns to
+            Investigating and the resolution details are cleared.
           </p>
         </div>
 
@@ -213,7 +214,7 @@ export default function ReopenIncidentDialog({ open, incident, onClose, onFetchL
             </p>
           ) : (
             <p id="reopen-reason-hint" className="mt-1.5 text-xs text-muted-foreground">
-              Required. Whitespace-only text is rejected.
+              Required. The incident returns to Investigating.
             </p>
           )}
         </div>
@@ -284,8 +285,8 @@ export default function ReopenIncidentDialog({ open, incident, onClose, onFetchL
           <div className="rounded-lg border border-border bg-surface/60 p-3">
             <p className="text-sm font-medium">Confirm resubmission on the latest version</p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Latest version {latest.version}, status {latest.status}. Your reason and replacement
-              choice are kept.
+              The latest save has status {STATUS_LABELS[latest.status] ?? latest.status}. Your
+              reason and replacement choice are kept.
             </p>
             {latest.status === 'resolved' ? (
               <Button

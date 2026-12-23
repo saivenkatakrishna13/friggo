@@ -159,8 +159,7 @@ export default function StatusTransitionDialog({
           <div className="rounded-lg border border-border bg-surface/60 p-3">
             <p className="font-medium">Confirm resubmission on the latest version</p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Latest version is {latest.version} and its status is{' '}
-              {STATUS_LABELS[latest.status] ?? latest.status}.
+              The latest save has status {STATUS_LABELS[latest.status] ?? latest.status}.
             </p>
             <Button
               type="button"

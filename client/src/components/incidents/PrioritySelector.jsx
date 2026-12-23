@@ -187,7 +187,7 @@ export default function PrioritySelector({
               onClick={() => handleSelect(option.value)}
               onKeyDown={(event) => handleKeyDown(event, index)}
               className={cn(
-                'press-feedback flex w-full cursor-pointer items-start gap-2.5 rounded-lg border px-2.5 py-2 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60',
+                'press-feedback flex w-full cursor-pointer items-start gap-2.5 rounded-lg border px-2.5 py-2 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60',
                 checked ? 'ring-1' : 'border-border bg-background/40 hover:bg-accent/50'
               )}
               style={
@@ -243,8 +243,8 @@ export default function PrioritySelector({
           {conflict.type === CONFLICT_TYPES.STALE_VERSION && latest && target ? (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-surface/60 p-2.5 text-xs">
               <span>
-                Set priority to <span className="font-semibold">{target}</span> on latest version{' '}
-                <span className="mono-id">{latest.version}</span>?
+                Set priority to <span className="font-semibold">{target}</span> on the latest saved
+                version?
               </span>
               <Button
                 type="button"
