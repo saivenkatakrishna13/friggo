@@ -129,6 +129,11 @@ function loadConfig() {
     );
   }
 
+  const proxyHops = environment.TRUST_PROXY_HOPS ?? '0';
+  if (!['0', '1'].includes(proxyHops)) {
+    throw new Error('Invalid environment variable: TRUST_PROXY_HOPS must be 0 or 1.');
+  }
+
   const clientUrl = validateClientUrl(rawClientUrl);
   const jwtSecret = environment.JWT_SECRET || '';
   const jwtExpiresIn = environment.JWT_EXPIRES_IN || DEFAULT_JWT_EXPIRES_IN;
@@ -138,6 +143,7 @@ function loadConfig() {
     port,
     mongodbUri,
     clientUrl,
+    trustProxyHops: Number(proxyHops),
     jwtSecret,
     jwtExpiresIn,
     isProduction: nodeEnv === 'production',

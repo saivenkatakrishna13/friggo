@@ -17,6 +17,9 @@ const URL_ENCODED_BODY_LIMIT = '10kb';
 
 const app = express();
 
+// Only opt in behind a verified, single-hop reverse proxy.
+if (config.trustProxyHops === 1) app.set('trust proxy', 1);
+
 app.disable('x-powered-by');
 
 app.use(helmet());
