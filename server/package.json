@@ -16,6 +16,7 @@
     "test:models": "node --test tests/models.test.js",
     "test:auth": "node --test tests/password.test.js tests/token.test.js tests/auth.validators.test.js tests/validate.test.js tests/rateLimiter.test.js",
     "test:auth-api": "node --test tests/auth.api.test.js tests/auth.middleware.test.js tests/auth.rateLimit.api.test.js",
+    "test:incidents": "node --test tests/incident.validators.test.js tests/incident.permissions.test.js tests/incidents.creation.api.test.js tests/incidents.updates.api.test.js tests/incidents.workflow.api.test.js tests/incidents.activity.api.test.js tests/incidents.consistency.api.test.js",
     "test": "node --test"
   },
   "dependencies": {
