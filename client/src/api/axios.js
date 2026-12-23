@@ -1,4 +1,6 @@
 import axios from 'axios';
+import { clearAuthToken, getAuthToken } from '@/lib/authToken';
+import { clearPrivateQueryCache } from '@/lib/queryCache';
 
 const REQUEST_TIMEOUT_MS = 10000;
 
@@ -9,9 +11,12 @@ const STATUS_MESSAGES = {
   401: 'You are not authorized to perform this action.',
   403: 'You do not have permission to perform this action.',
   404: 'The requested resource was not found.',
+  429: 'Too many attempts. Please try again later.',
   500: 'The server encountered an unexpected error.',
   503: 'The server is temporarily unavailable.',
 };
+
+const AUTH_ATTEMPT_PATTERN = /(^|\/)auth\/(login|register)(\?|$)/;
 
 /**
  * Error with useful details for the UI.
@@ -91,9 +96,74 @@ const apiClient = axios.create({
   },
 });
 
+function isConfiguredBackendRequest(config) {
+  try {
+    const origin = window.location.origin;
+    const backend = new URL(apiClient.defaults.baseURL || '/', origin);
+    return new URL(apiClient.getUri(config), origin).origin === backend.origin;
+  } catch {
+    return false;
+  }
+}
+
+function isAuthAttempt(config) {
+  return AUTH_ATTEMPT_PATTERN.test(typeof config?.url === 'string' ? config.url : '');
+}
+
+// A delayed response for a previous login must not sign out a newer session.
+function belongsToCurrentSession(config) {
+  const token = getAuthToken();
+  return Boolean(token) && config?.headers?.get?.('Authorization') === 'Bearer ' + token;
+}
+
+let unauthorizedHandler = null;
+
+/**
+ * Register the auth layer callback that runs after authenticated 401s.
+ */
+export function setUnauthorizedHandler(handler) {
+  unauthorizedHandler = typeof handler === 'function' ? handler : null;
+  return () => {
+    if (unauthorizedHandler === handler) {
+      unauthorizedHandler = null;
+    }
+  };
+}
+
+apiClient.interceptors.request.use((config) => {
+  const token = getAuthToken();
+
+  if (token && isConfiguredBackendRequest(config) && !isAuthAttempt(config)) {
+    if (typeof config.headers?.set === 'function') {
+      config.headers.set('Authorization', `Bearer ${token}`);
+    } else {
+      config.headers = { ...config.headers, Authorization: `Bearer ${token}` };
+    }
+  }
+
+  return config;
+});
+
 apiClient.interceptors.response.use(
   (response) => response,
-  (error) => Promise.reject(normalizeApiError(error))
+  (error) => {
+    if (axios.isCancel(error) || error?.code === 'ERR_CANCELED') {
+      return Promise.reject(error);
+    }
+
+    const normalized = normalizeApiError(error);
+    const config = error?.config;
+
+    if (normalized.status === 401 && belongsToCurrentSession(config) && !isAuthAttempt(config)) {
+      clearAuthToken();
+      clearPrivateQueryCache();
+      if (typeof unauthorizedHandler === 'function') {
+        unauthorizedHandler();
+      }
+    }
+
+    return Promise.reject(normalized);
+  }
 );
 
 export default apiClient;
