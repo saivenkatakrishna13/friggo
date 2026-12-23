@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import IncidentRowActions from '@/components/incidents/IncidentRowActions';
 import PriorityBadge from '@/components/common/PriorityBadge';
 import StatusBadge from '@/components/common/StatusBadge';
 import CategoryBadge from '@/components/common/CategoryBadge';
@@ -7,7 +8,7 @@ import { formatUtcDateTime } from '@/utils/format';
 export default function IncidentTable({ incidents, listPath }) {
   return (
     <div className="hidden overflow-x-auto rounded-xl border border-border bg-card lg:block">
-      <table className="w-full min-w-[880px] text-left text-sm">
+      <table className="w-full min-w-[920px] text-left text-sm">
         <caption className="sr-only">Incident list</caption>
         <thead className="border-b border-border bg-surface/60 text-[11px] tracking-wide text-muted-foreground uppercase">
           <tr>
@@ -31,6 +32,9 @@ export default function IncidentTable({ incidents, listPath }) {
             </th>
             <th scope="col" className="px-4 py-3 font-medium">
               Created (UTC)
+            </th>
+            <th scope="col" className="px-3 py-3 text-right font-medium">
+              <span className="sr-only">Actions</span>
             </th>
           </tr>
         </thead>
@@ -72,6 +76,11 @@ export default function IncidentTable({ incidents, listPath }) {
               </td>
               <td className="px-4 py-3 text-xs whitespace-nowrap text-muted-foreground">
                 {formatUtcDateTime(incident.createdAt)}
+              </td>
+              <td className="px-3 py-2 text-right">
+                <div className="flex justify-end">
+                  <IncidentRowActions incident={incident} listPath={listPath} />
+                </div>
               </td>
             </tr>
           ))}

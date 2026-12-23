@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import IncidentRowActions from '@/components/incidents/IncidentRowActions';
 import CategoryBadge from '@/components/common/CategoryBadge';
 import PriorityBadge from '@/components/common/PriorityBadge';
 import StatusBadge from '@/components/common/StatusBadge';
@@ -12,15 +13,18 @@ export default function IncidentCards({ incidents, listPath }) {
           <article className="rounded-xl border border-border bg-card p-4">
             <div className="flex items-center justify-between gap-2">
               <span className="mono-id text-muted-foreground">{incident.incidentNumber}</span>
-              <span className="text-[11px] text-muted-foreground">
-                {formatUtcDateTime(incident.createdAt)}
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] text-muted-foreground">
+                  {formatUtcDateTime(incident.createdAt)}
+                </span>
+                <IncidentRowActions incident={incident} listPath={listPath} />
+              </div>
             </div>
 
             <Link
               to={`/incidents/${incident.id}`}
               state={{ from: listPath }}
-              className="mt-1.5 block rounded-md font-medium hover:text-primary focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+              className="mt-1.5 block rounded-md font-medium break-words hover:text-primary focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
             >
               {incident.title}
             </Link>
