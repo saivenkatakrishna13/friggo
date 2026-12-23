@@ -3,6 +3,9 @@ import { clearAuthToken, getAuthToken } from '@/lib/authToken';
 import { clearPrivateQueryCache } from '@/lib/queryCache';
 
 const REQUEST_TIMEOUT_MS = 10000;
+// A hosted free API can need more than 10 seconds to wake after inactivity.
+// Sign-in and registration wait longer so the first visitor is not locked out.
+const AUTH_REQUEST_TIMEOUT_MS = 65_000;
 
 const DEFAULT_ERROR_MESSAGE = 'The request failed. Please try again.';
 
@@ -131,6 +134,10 @@ export function setUnauthorizedHandler(handler) {
 }
 
 apiClient.interceptors.request.use((config) => {
+  if (isAuthAttempt(config)) {
+    config.timeout = AUTH_REQUEST_TIMEOUT_MS;
+  }
+
   const token = getAuthToken();
 
   if (token && isConfiguredBackendRequest(config) && !isAuthAttempt(config)) {

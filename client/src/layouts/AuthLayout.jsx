@@ -1,9 +1,16 @@
+import { useEffect } from 'react';
 import { Link, Outlet } from 'react-router-dom';
 import { ArrowLeft, ShieldCheck } from 'lucide-react';
+import { warmUpApi } from '@/api/health';
 import PulseMark from '@/components/common/PulseMark';
 import ThemeToggle from '@/components/common/ThemeToggle';
 
 export default function AuthLayout() {
+  // A free hosted API stops after inactivity. Start it while the visitor types.
+  useEffect(() => {
+    warmUpApi();
+  }, []);
+
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <header className="border-b border-border">
