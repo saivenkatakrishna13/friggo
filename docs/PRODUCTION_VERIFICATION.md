@@ -1,8 +1,12 @@
 # IncidentFlow release verification
 
-**Deployment blocked.** The local run at `c325f17` completed before Vercel and Render account setup. No deployment date, frontend URL, API URL or public health URL has been verified. Atlas access from Render, live performance and browser checks remain pending.
+## Initial frontend release
 
-See the [deployment guide](DEPLOYMENT.md) for architecture, platform configuration, variable names and recovery steps. Import the repository on Vercel using the `client` root and record the assigned domain before configuring Render. Use only authorized Atlas network entries.
+On 23 December 2026, Vercel published [IncidentFlow](https://incidentflow-saivenkatakrishna13.vercel.app) from GitHub main at `cb30388`. The Vite project uses `client` as its root. The project setting requested Node 22.x, while the first deployment reported Node 26.x under the package's engine range.
+
+HTTP checks returned 200 for the React entry document at `/`, `/login`, `/dashboard` and `/incidents`, plus the entry JavaScript and CSS. Authenticated pages still require a working API.
+
+**Backend pending.** Complete [Render and Atlas setup](DEPLOYMENT.md#2-create-the-api) and use the frontend URL above for `CLIENT_URL`. Set the production `VITE_API_BASE_URL` in Vercel and rebuild before testing login. The backend URL, health check, proxy behavior and live workflows remain unverified.
 
 ## Local results
 
@@ -27,7 +31,7 @@ Behind a proxy, the default can group users under the same login or registration
 
 ## Live verification checklist
 
-All checks below are pending. Record the deployment date, release commit, public URLs and results after deployment.
+The following integration checks are pending. Record the deployment date, release commit, public URLs and results after deployment.
 
 1. `GET https://<render-host>/api/v1/health` returns `200` with `data.status`
    `healthy` and `data.database` `connected`.
