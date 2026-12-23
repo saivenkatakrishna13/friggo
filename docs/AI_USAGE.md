@@ -8,8 +8,7 @@ and offline tests. I used the plan as a checklist. Freebuff implemented the mode
 
 The implementation was checked against the plan, including the User references, password
 serialization and incident indexes. All 46 original model tests passed offline. These tests
-check schema behavior and index declarations. Database-enforced uniqueness and concurrent
-writes still need integration tests.
+check schema behavior and index declarations. Later local MongoDB checks covered duplicate registration and concurrent incident writes.
 
 ## 2. Debugging incident resolution validation
 
@@ -25,7 +24,7 @@ Codex moved the rules from a pre-validation hook to schema validators and added 
 regression tests covering incomplete resolutions, date ordering and reopening incidents.
 All 49 model tests passed after the change. The complete backend suite passed 100 tests.
 
-For status changes, the service should load the full incident, update it and call `save()`.
+For status changes, the service must load the full incident, update it and call `save()`.
 Query validators alone cannot check every field involved in a transition.
 
 ## 3. Reviewing incident pagination and dashboard consistency
@@ -39,6 +38,10 @@ tests. The dashboard now reads recent incidents and totals from the same aggrega
 The API also supports optional cursor pagination while retaining numbered pages for direct
 navigation. Offset pages can still shift when data changes.
 
-CodeZero did not run tests. Codex verified the changes with 287 isolated tests and three
+CodeZero performed a read-only review. Codex verified the changes with 287 isolated tests and three
 local MongoDB checks, including inserting an incident between cursor requests, paging
 through equal priorities, and checking dashboard results after resolution and reopening.
+
+## Other assistance
+
+Freebuff helped implement the application, run browser workflows and capture fictional examples. Codex reviewed the code, corrected issues, reran tests, configured deployment and prepared the submission documentation.
