@@ -22,7 +22,7 @@ import { cn } from '@/lib/utils';
 function ListSkeleton() {
   return (
     <div className="space-y-3" aria-hidden="true">
-      <div className="hidden rounded-xl border border-border bg-card lg:block">
+      <div className="hidden rounded-xl border border-border bg-card xl:block">
         <div className="border-b border-border p-4">
           <Skeleton className="h-4 w-full max-w-xl" />
         </div>
@@ -39,7 +39,7 @@ function ListSkeleton() {
           </div>
         ))}
       </div>
-      <div className="space-y-3 lg:hidden">
+      <div className="space-y-3 xl:hidden">
         {Array.from({ length: 3 }, (_item, index) => (
           <div key={index} className="rounded-xl border border-border bg-card p-4">
             <Skeleton className="h-3 w-24" />

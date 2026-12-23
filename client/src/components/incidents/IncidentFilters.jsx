@@ -246,7 +246,7 @@ export default function IncidentFilters({
             <button
               type="button"
               onClick={onRetryEngineers}
-              className="cursor-pointer rounded-md font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+              className="cursor-pointer rounded-md font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
               Retry
             </button>
@@ -260,9 +260,9 @@ export default function IncidentFilters({
         </p>
       ) : null}
 
-      <p className="mt-3 text-[11px] text-muted-foreground">
-        Date filters use UTC calendar days. Start is inclusive; end includes the whole end date in
-        UTC. Search is debounced; pagination resets when filters change.
+      <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">
+        Dates use UTC calendar days. The start date is included and the end date covers the whole
+        day.
       </p>
     </section>
   );

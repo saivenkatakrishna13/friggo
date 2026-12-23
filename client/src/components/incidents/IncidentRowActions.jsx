@@ -201,7 +201,7 @@ export default function IncidentRowActions({ incident, listPath }) {
           state={{ from: listPath }}
           role="menuitem"
           onClick={() => setOpen(false)}
-          className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm text-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+          className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm text-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
           <ExternalLink className="size-4 text-muted-foreground" aria-hidden="true" />
           View incident
@@ -216,7 +216,7 @@ export default function IncidentRowActions({ incident, listPath }) {
           type="button"
           role="menuitem"
           onClick={() => handleCopy('number')}
-          className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm text-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+          className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm text-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
           <Copy className="size-4 text-muted-foreground" aria-hidden="true" />
           Copy incident number
@@ -231,7 +231,7 @@ export default function IncidentRowActions({ incident, listPath }) {
           type="button"
           role="menuitem"
           onClick={() => handleCopy('link')}
-          className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm text-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+          className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm text-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
           <Link2 className="size-4 text-muted-foreground" aria-hidden="true" />
           Copy incident link
@@ -247,7 +247,7 @@ export default function IncidentRowActions({ incident, listPath }) {
           role="menuitem"
           onClick={handleAssignToMe}
           disabled={assigning}
-          className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm text-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+          className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm text-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
         >
           {assigning ? (
             <Loader2 className="size-4 animate-spin text-muted-foreground" aria-hidden="true" />
@@ -270,7 +270,7 @@ export default function IncidentRowActions({ incident, listPath }) {
         aria-expanded={open}
         aria-label={`Actions for ${incident.incidentNumber}`}
         className={cn(
-          'press-feedback flex size-8 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none',
+          'press-feedback flex size-11 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none xl:size-8',
           open && 'bg-accent text-foreground'
         )}
       >

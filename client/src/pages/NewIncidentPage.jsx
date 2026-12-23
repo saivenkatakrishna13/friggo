@@ -152,7 +152,7 @@ export default function NewIncidentPage() {
     <div className="mx-auto w-full max-w-3xl space-y-4">
       <Link
         to={from}
-        className="inline-flex items-center gap-1.5 rounded-md text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+        className="inline-flex items-center gap-1.5 rounded-md text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       >
         <ArrowLeft className="size-4" aria-hidden="true" />
         {getBackLabel(from)}
@@ -382,8 +382,13 @@ export default function NewIncidentPage() {
         ) : null}
 
         <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-4">
-          <Button asChild type="button" variant="outline" disabled={submitting}>
-            <Link to={from}>Cancel</Link>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={submitting}
+            onClick={() => navigate(from)}
+          >
+            Cancel
           </Button>
           <Button type="submit" disabled={submitting} aria-busy={submitting}>
             {submitting ? (

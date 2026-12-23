@@ -7,7 +7,7 @@ import { formatUtcDateTime } from '@/utils/format';
 
 export default function IncidentTable({ incidents, listPath }) {
   return (
-    <div className="hidden overflow-x-auto rounded-xl border border-border bg-card lg:block">
+    <div className="hidden overflow-x-auto rounded-xl border border-border bg-card xl:block">
       <table className="w-full min-w-[920px] text-left text-sm">
         <caption className="sr-only">Incident list</caption>
         <thead className="border-b border-border bg-surface/60 text-[11px] tracking-wide text-muted-foreground uppercase">
@@ -45,12 +45,15 @@ export default function IncidentTable({ incidents, listPath }) {
                 <Link
                   to={`/incidents/${incident.id}`}
                   state={{ from: listPath }}
-                  className="group block rounded-md focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+                  className="group block rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                   <span className="mono-id text-muted-foreground group-hover:text-primary">
                     {incident.incidentNumber}
                   </span>
-                  <span className="mt-1 block font-medium text-foreground group-hover:text-primary">
+                  <span
+                    className="mt-1 line-clamp-2 font-medium text-foreground group-hover:text-primary"
+                    title={incident.title}
+                  >
                     {incident.title}
                   </span>
                 </Link>
@@ -65,12 +68,19 @@ export default function IncidentTable({ incidents, listPath }) {
                 <CategoryBadge category={incident.category} />
               </td>
               <td className="max-w-[180px] px-3 py-3">
-                <span className="block truncate text-secondary-foreground">
+                <span
+                  className="block truncate text-secondary-foreground"
+                  title={incident.affectedService}
+                >
                   {incident.affectedService}
                 </span>
               </td>
-              <td className="px-3 py-3 whitespace-nowrap text-secondary-foreground">
-                {incident.assignedTo?.name || (
+              <td className="max-w-[170px] px-3 py-3 text-secondary-foreground">
+                {incident.assignedTo?.name ? (
+                  <span className="block truncate" title={incident.assignedTo.name}>
+                    {incident.assignedTo.name}
+                  </span>
+                ) : (
                   <span className="text-muted-foreground">Unassigned</span>
                 )}
               </td>
