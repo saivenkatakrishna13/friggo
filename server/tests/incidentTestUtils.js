@@ -7,6 +7,7 @@ import IncidentActivity from '../src/models/IncidentActivity.js';
 import Counter from '../src/models/Counter.js';
 import incidentRoutes from '../src/routes/incident.routes.js';
 import userRoutes from '../src/routes/user.routes.js';
+import dashboardRoutes from '../src/routes/dashboard.routes.js';
 import { errorHandler } from '../src/middleware/errorHandler.js';
 import { notFound } from '../src/middleware/notFound.js';
 import { generateAccessToken } from '../src/utils/token.js';
@@ -279,6 +280,7 @@ export function createTestApp() {
   testApp.use(express.json());
   testApp.use('/api/v1/incidents', incidentRoutes);
   testApp.use('/api/v1/users', userRoutes);
+  testApp.use('/api/v1/dashboard', dashboardRoutes);
   testApp.use(notFound);
   testApp.use(errorHandler);
   return testApp;
