@@ -134,7 +134,7 @@ friggo/
 - Node.js `^20.19.0 || >=22.12.0` (required by the installed Vite version). Node.js 22.12 or newer
   within the Node 22 release line is recommended (checked with v22.20.0)
 - npm 10 or newer
-- MongoDB 6 or newer, running locally, or a MongoDB Atlas cluster
+- MongoDB 6 or newer as a local replica set or a MongoDB Atlas cluster
 
 ## Installation
 
@@ -150,7 +150,7 @@ This installs the root, client and server dependencies.
    instance or a MongoDB Atlas cluster. For authentication, set `JWT_SECRET` to the output of
    `openssl rand -hex 32`. Keep this value private. `JWT_EXPIRES_IN` defaults to `1h`.
 2. Copy `client/.env.example` to `client/.env`.
-3. For a local MongoDB, start `mongod` before the API server. For MongoDB Atlas, make sure your
+3. For local incident writes, start an initialized MongoDB replica set before the API server. For MongoDB Atlas, make sure your
    current IP address is allowed in the Atlas network access list and use your own connection
    string.
 4. Run the application from the project root:
@@ -345,3 +345,20 @@ Remaining work:
 - Dashboard pages and statistics
 - Incident persistence tests
 - Deployment, Docker and CI configuration
+
+## Incident workflows
+
+Use a bearer token for all routes under `/api/v1/incidents`. Create an incident with POST,
+list with GET, and fetch details at `/:id`. Supply the detail response’s `version` when
+editing details or changing `/assignee`, `/priority` or `/status` with PATCH. Refresh on
+HTTP 409 before retrying a stale edit. Move assigned incidents from reported to investigating
+to monitoring. POST to `/:id/resolve` with resolutionNotes or `/:id/reopen` with reason and
+the current version. Read the timeline at `/:id/activities` and add a message at `/:id/comments`.
+
+All registered engineers share one team and can read all incidents. Restrict registration
+before using this deployment for private operational data.
+
+Incident changes and timeline entries commit together. A standalone MongoDB server supports
+health and authentication checks but cannot run these transactions. With `mongod` on PATH,
+run `node --test server/checks/incidents.mongo.js` to exercise rollback, concurrent writes
+and the full workflow on a disposable local replica set. The check cleans up its own data.
