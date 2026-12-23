@@ -1,0 +1,14 @@
+{
+  "name": "incidentflow-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Phase 7C isolated end-to-end verification for IncidentFlow.",
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "test:smoke": "playwright test specs/00-smoke.spec.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1"
+  }
+}
