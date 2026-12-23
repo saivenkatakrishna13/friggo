@@ -22,7 +22,7 @@ import StatusItem from '@/components/common/StatusItem';
 import { useHealthStatus } from '@/hooks/useHealthStatus';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { cn } from '@/lib/utils';
-import { formatTimestamp, formatUptime } from '@/utils/format';
+import { formatUtcDateTime, formatUptime } from '@/utils/format';
 
 const DATABASE_HTTP_STATUS = 503;
 const EMPTY_VALUE = '—';
@@ -154,13 +154,11 @@ export default function SystemStatusPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
+          <CardTitle as="h2" className="flex items-center gap-2">
             <Server className="size-4 text-primary" aria-hidden="true" />
             Service health
           </CardTitle>
-          <CardDescription>
-            Data comes from <code className="font-mono text-xs">GET /api/v1/health</code>.
-          </CardDescription>
+          <CardDescription>Live values reported by the IncidentFlow service.</CardDescription>
           <CardAction>
             <Button
               type="button"
@@ -170,7 +168,7 @@ export default function SystemStatusPage() {
               aria-busy={isFetching}
             >
               <RefreshCw className={cn(isFetching && 'animate-spin')} aria-hidden="true" />
-              {isFetching ? 'Refreshing…' : 'Refresh Status'}
+              {isFetching ? 'Refreshing…' : 'Refresh status'}
             </Button>
           </CardAction>
         </CardHeader>
@@ -221,14 +219,14 @@ export default function SystemStatusPage() {
               icon={Clock}
               label="Server uptime"
               value={error ? EMPTY_VALUE : health ? formatUptime(health.uptime) : EMPTY_VALUE}
-              description={error || !health ? undefined : 'Time since the API process started'}
+              description={error || !health ? undefined : 'Time since the service started'}
               tone="neutral"
             />
 
             <StatusItem
               icon={RefreshCw}
-              label="Last checked"
-              value={lastCheckedAt ? formatTimestamp(lastCheckedAt) : EMPTY_VALUE}
+              label="Last checked (UTC)"
+              value={lastCheckedAt ? formatUtcDateTime(lastCheckedAt) : EMPTY_VALUE}
               description={error ? 'Last refresh failed' : undefined}
               tone="neutral"
             />

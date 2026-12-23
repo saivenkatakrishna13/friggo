@@ -204,19 +204,19 @@ export default function RegisterPage() {
                 : 'register-password-hint'
             }
           />
-          <div className="mt-1.5 flex items-start justify-between gap-3 text-xs text-muted-foreground">
-            <p id="register-password-hint">
-              Use at least 8 characters and at most 72 UTF-8 bytes. Spaces count.
-            </p>
-            <span
+          <div className="mt-1.5 text-xs text-muted-foreground">
+            <p id="register-password-hint">Use at least 8 characters. Spaces count.</p>
+            <p
               className={
                 passwordBytes > PASSWORD_MAX_BYTES
-                  ? 'shrink-0 font-medium text-[var(--danger)]'
-                  : 'shrink-0 tabular-nums'
+                  ? 'mt-1 font-medium text-[var(--danger)]'
+                  : 'mt-1 tabular-nums'
               }
+              title={`Password size in bytes. The maximum is ${PASSWORD_MAX_BYTES} bytes.`}
             >
+              <span className="sr-only">Password size: </span>
               {passwordBytes} / {PASSWORD_MAX_BYTES} bytes
-            </span>
+            </p>
           </div>
           {errors.password ? (
             <p id="register-password-error" className="mt-1.5 text-xs text-[var(--danger)]">
