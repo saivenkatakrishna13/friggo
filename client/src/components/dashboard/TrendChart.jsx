@@ -1,0 +1,237 @@
+import { useId, useState } from 'react';
+import { formatUtcLongDate, formatUtcShortDate } from '@/utils/format';
+
+const WIDTH = 640;
+const HEIGHT = 236;
+const PADDING = { top: 20, right: 14, bottom: 36, left: 34 };
+
+function toCount(value) {
+  const numeric = Number(value);
+  return Number.isFinite(numeric) && numeric > 0 ? Math.trunc(numeric) : 0;
+}
+
+export default function TrendChart({ data }) {
+  const titleId = useId();
+  const [activeIndex, setActiveIndex] = useState(null);
+  const days = Array.isArray(data) ? data : [];
+
+  if (days.length === 0) {
+    return (
+      <p className="py-8 text-center text-sm text-muted-foreground">No trend data is available.</p>
+    );
+  }
+
+  const normalized = days.map((day) => ({
+    date: day.date,
+    created: toCount(day.created),
+    resolved: toCount(day.resolved),
+  }));
+
+  const maxValue = Math.max(1, ...normalized.map((day) => Math.max(day.created, day.resolved)));
+  const tickStep = Math.max(1, Math.ceil(maxValue / 4));
+  const yMax = tickStep * 4;
+  const ticks = [0, tickStep, tickStep * 2, tickStep * 3, tickStep * 4];
+
+  const plotWidth = WIDTH - PADDING.left - PADDING.right;
+  const plotHeight = HEIGHT - PADDING.top - PADDING.bottom;
+  const baselineY = PADDING.top + plotHeight;
+  const columnWidth = plotWidth / normalized.length;
+  const barWidth = Math.min(18, Math.max(8, columnWidth * 0.22));
+
+  const activeDay = activeIndex !== null ? normalized[activeIndex] : null;
+  const activeCenterX = activeIndex !== null ? PADDING.left + columnWidth * (activeIndex + 0.5) : 0;
+  const tooltipLeft = Math.min(84, Math.max(16, (activeCenterX / WIDTH) * 100));
+  const allZero = normalized.every((day) => day.created === 0 && day.resolved === 0);
+
+  return (
+    <div>
+      <div className="relative">
+        <svg
+          viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+          className="h-auto w-full"
+          role="group"
+          aria-labelledby={titleId}
+        >
+          <title id={titleId}>Seven-day UTC created and resolved incident trend</title>
+
+          {ticks.map((tick) => {
+            const y = baselineY - (tick / yMax) * plotHeight;
+            return (
+              <g key={tick}>
+                <line
+                  x1={PADDING.left}
+                  y1={y}
+                  x2={WIDTH - PADDING.right}
+                  y2={y}
+                  stroke="var(--chart-grid)"
+                  strokeWidth="1"
+                />
+                <text
+                  x={PADDING.left - 8}
+                  y={y}
+                  textAnchor="end"
+                  dominantBaseline="middle"
+                  fill="var(--muted-foreground)"
+                  fontSize="11"
+                >
+                  {tick}
+                </text>
+              </g>
+            );
+          })}
+
+          {normalized.map((day, index) => {
+            const centerX = PADDING.left + columnWidth * (index + 0.5);
+            const createdHeight = (day.created / yMax) * plotHeight;
+            const resolvedHeight = (day.resolved / yMax) * plotHeight;
+            const isActive = activeIndex === index;
+            const columnX = PADDING.left + columnWidth * index;
+
+            return (
+              <g
+                key={day.date}
+                role="group"
+                tabIndex={0}
+                aria-label={`${formatUtcLongDate(day.date)} UTC: ${day.created} created, ${day.resolved} resolved`}
+                onMouseEnter={() => setActiveIndex(index)}
+                onMouseLeave={() => setActiveIndex(null)}
+                onFocus={() => setActiveIndex(index)}
+                onBlur={() => setActiveIndex(null)}
+                onPointerDown={() => setActiveIndex(index)}
+                className="cursor-pointer outline-none"
+              >
+                {isActive ? (
+                  <rect
+                    x={columnX + 2}
+                    y={PADDING.top}
+                    width={Math.max(1, columnWidth - 4)}
+                    height={plotHeight}
+                    rx="6"
+                    fill="var(--accent)"
+                    opacity="0.65"
+                  />
+                ) : null}
+
+                <rect
+                  x={columnX}
+                  y={PADDING.top}
+                  width={columnWidth}
+                  height={plotHeight}
+                  fill="none"
+                  pointerEvents="all"
+                />
+
+                {createdHeight > 0 ? (
+                  <rect
+                    x={centerX - barWidth - 2}
+                    y={baselineY - createdHeight}
+                    width={barWidth}
+                    height={createdHeight}
+                    rx={Math.min(3, barWidth / 2)}
+                    fill="var(--chart-created)"
+                  />
+                ) : null}
+
+                {resolvedHeight > 0 ? (
+                  <rect
+                    x={centerX + 2}
+                    y={baselineY - resolvedHeight}
+                    width={barWidth}
+                    height={resolvedHeight}
+                    rx={Math.min(3, barWidth / 2)}
+                    fill="var(--chart-resolved)"
+                  />
+                ) : null}
+
+                <text
+                  x={centerX}
+                  y={baselineY + 20}
+                  textAnchor="middle"
+                  fill="var(--muted-foreground)"
+                  fontSize="11"
+                >
+                  {formatUtcShortDate(day.date)}
+                </text>
+              </g>
+            );
+          })}
+        </svg>
+
+        {activeDay ? (
+          <div
+            role="status"
+            className="pointer-events-none absolute top-2 z-10 w-max min-w-40 -translate-x-1/2 rounded-lg border border-border bg-popover p-2.5 text-xs shadow-lg"
+            style={{ left: `${tooltipLeft}%` }}
+          >
+            <p className="font-medium text-foreground">{formatUtcLongDate(activeDay.date)}</p>
+            <p className="mt-0.5 text-[11px] text-muted-foreground">UTC calendar day</p>
+            <div className="mt-2 space-y-1.5">
+              <p className="flex items-center justify-between gap-5">
+                <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                  <span
+                    className="size-2 rounded-full bg-[var(--chart-created)]"
+                    aria-hidden="true"
+                  />
+                  Created
+                </span>
+                <span className="font-semibold tabular-nums text-foreground">
+                  {activeDay.created}
+                </span>
+              </p>
+              <p className="flex items-center justify-between gap-5">
+                <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                  <span
+                    className="size-2 rounded-full bg-[var(--chart-resolved)]"
+                    aria-hidden="true"
+                  />
+                  Resolved
+                </span>
+                <span className="font-semibold tabular-nums text-foreground">
+                  {activeDay.resolved}
+                </span>
+              </p>
+            </div>
+          </div>
+        ) : null}
+      </div>
+
+      <ul className="sr-only" aria-label="Seven-day trend values">
+        {normalized.map((day) => (
+          <li key={day.date}>
+            {formatUtcLongDate(day.date)} UTC: {day.created} created, {day.resolved} resolved
+          </li>
+        ))}
+      </ul>
+
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+        <ul
+          className="flex items-center gap-4 text-xs text-muted-foreground"
+          aria-label="Chart legend"
+        >
+          <li className="inline-flex items-center gap-1.5">
+            <span className="size-2 rounded-full bg-[var(--chart-created)]" aria-hidden="true" />
+            Created
+          </li>
+          <li className="inline-flex items-center gap-1.5">
+            <span className="size-2 rounded-full bg-[var(--chart-resolved)]" aria-hidden="true" />
+            Resolved
+          </li>
+        </ul>
+        <span className="text-[11px] text-muted-foreground">
+          Seven UTC days including today. Hover or focus a day for values.
+        </span>
+      </div>
+
+      {allZero ? (
+        <p className="mt-2 text-xs text-muted-foreground">
+          No incidents were created or resolved in the last seven days. All seven days are zero.
+        </p>
+      ) : null}
+
+      <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+        Resolved counts include incidents that are currently resolved with a resolvedAt date in this
+        window. Reopened incidents drop out of the resolved trend because they are active again.
+      </p>
+    </div>
+  );
+}
