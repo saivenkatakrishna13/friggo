@@ -77,7 +77,13 @@ test.describe('responsive layout', () => {
     const drawer = page.getByRole('dialog', { name: /edit incident/i });
     await expect(drawer).toBeVisible();
 
+    // Measure the resting layout after the drawer's entrance transform ends.
+    await drawer.evaluate((node) =>
+      Promise.all(node.getAnimations().map((animation) => animation.finished))
+    );
     const box = await drawer.boundingBox();
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(375);
     expect(Math.ceil(box.width)).toBeLessThanOrEqual(375);
     expect(Math.ceil(box.height)).toBeLessThanOrEqual(812);
     await expect(drawer.getByRole('button', { name: 'Save changes' })).toBeVisible();
@@ -170,6 +176,23 @@ test.describe('responsive layout', () => {
     }
   });
 
+  test('the notification area is a named landmark and priority labels are opaque', async ({
+    page,
+  }) => {
+    await openSignedIn(page, session.token, '/dashboard');
+    await expect(page.getByRole('region', { name: 'Notifications' })).toHaveCount(1);
+
+    await page.getByRole('button', { name: /switch to light theme/i }).click();
+    await expect(page.locator('html')).not.toHaveClass(/dark/);
+    for (const label of ['Critical', 'High', 'Medium', 'Low']) {
+      const descriptor = page
+        .locator('a[href^="/incidents?priority="]')
+        .getByText(label, { exact: true });
+      await expect(descriptor).toBeVisible();
+      await expect(descriptor).toHaveCSS('opacity', '1');
+    }
+  });
+
   test('the mobile navigation opens, closes with Escape and restores focus', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await openSignedIn(page, session.token, '/dashboard');
@@ -219,6 +242,18 @@ test.describe('public pages', () => {
     } finally {
       await context.close();
     }
+  });
+
+  test('the sign-in page wakes a sleeping API while the form is open', async ({ page }) => {
+    const healthCalls = [];
+    page.on('request', (request) => {
+      if (request.url().includes('/api/v1/health')) healthCalls.push(request.method());
+    });
+
+    await go(page, '/login');
+    await expect.poll(() => healthCalls.length, { timeout: 15000 }).toBeGreaterThan(0);
+    expect(healthCalls.every((method) => method === 'GET')).toBe(true);
+    await expect(page.locator('#login-email')).toBeVisible();
   });
 
   test('public pages work on a phone viewport', async ({ page }) => {
