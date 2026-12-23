@@ -256,6 +256,24 @@ test.describe('public pages', () => {
     await expect(page.locator('#login-email')).toBeVisible();
   });
 
+  test('the status page waits for a waking API instead of reporting it unavailable', async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    await page.route('**/api/v1/health', async (route) => {
+      const response = await route.fetch();
+      await new Promise((resolve) => setTimeout(resolve, 12_000));
+      await route.fulfill({ response });
+    });
+
+    await go(page, '/status');
+    await expect(page.getByText('Checking system status', { exact: true })).toBeVisible();
+    await expect(page.getByText('Backend unavailable', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('All systems operational', { exact: true })).toBeVisible({
+      timeout: 30_000,
+    });
+  });
+
   test('public pages work on a phone viewport', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await go(page, '/');
