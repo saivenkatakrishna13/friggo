@@ -38,7 +38,7 @@ const WORKFLOW_STAGES = [
     Icon: Search,
     summary: 'Engineers work from one shared record.',
     description:
-      'The team investigates with the full description, ownership and timeline in view. The incident node stays amber while the incident is open and work is in progress.',
+      'The whole team works from the full description, the owner and the timeline. The record updates as the investigation moves forward.',
     highlights: [
       'One place for status and ownership context',
       'Searchable incident queue for the whole team',
@@ -51,7 +51,7 @@ const WORKFLOW_STAGES = [
     Icon: Eye,
     summary: 'Recovery is confirmed before resolution.',
     description:
-      'When a fix is in place, the incident can move to Monitoring while the team confirms recovery. During this recovery stage the incident node turns green. Monitoring here is a manual incident status.',
+      'When a fix is in place, the incident moves to Monitoring while the team confirms recovery. The team sets this status by hand, so nothing is assumed.',
     highlights: [
       'Manual status workflow owned by the team',
       'Clear distinction between open and resolved work',
@@ -64,7 +64,7 @@ const WORKFLOW_STAGES = [
     Icon: Check,
     summary: 'Resolution notes and history stay attached.',
     description:
-      'Resolution notes, the resolver and the closing time remain with the incident. The node stays green and the timeline keeps the full path from report to resolution.',
+      'Resolution notes, the resolver and the closing time stay with the incident. The timeline keeps the full path from report to resolution.',
     highlights: [
       'Resolution details on the incident page',
       'Activity timeline preserved for review',
@@ -146,8 +146,9 @@ export default function LandingPage() {
 
   return (
     <div>
-      <section className="border-b border-border">
-        <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 pt-12 pb-14 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,500px)] lg:items-center lg:gap-12 lg:pt-18 lg:pb-18">
+      <section className="relative overflow-hidden border-b border-border">
+        <div aria-hidden="true" className="hero-glow pointer-events-none absolute inset-0" />
+        <div className="relative mx-auto grid w-full max-w-6xl gap-10 px-4 pt-14 pb-16 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,500px)] lg:items-center lg:gap-14 lg:pt-20 lg:pb-20">
           <div>
             <div className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 text-xs text-muted-foreground">
               <span className="size-1.5 rounded-full bg-cyan" aria-hidden="true" />
@@ -205,7 +206,7 @@ export default function LandingPage() {
                 <p className="text-xs text-muted-foreground">Workflow stage preview</p>
               </div>
               <span className="rounded-md border border-border bg-background px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-                Illustration
+                Workflow preview
               </span>
             </div>
 
@@ -227,7 +228,7 @@ export default function LandingPage() {
                     type="button"
                     aria-pressed={selected}
                     onClick={() => setStage(item.id)}
-                    className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none ${
+                    className={`inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
                       selected
                         ? 'border-primary bg-accent text-foreground'
                         : 'border-border bg-background text-muted-foreground hover:text-foreground'
@@ -244,9 +245,7 @@ export default function LandingPage() {
               <p className="text-xs font-medium text-foreground">
                 {activeStage.label}
                 <span className="ml-2 font-normal text-muted-foreground">
-                  {recovery
-                    ? 'Incident node green during recovery'
-                    : 'Incident node amber while open'}
+                  {recovery ? 'Recovery in progress' : 'Incident open'}
                 </span>
               </p>
               <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
@@ -270,7 +269,7 @@ export default function LandingPage() {
               A clear path from report to resolution
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground sm:text-base">
-              Select a stage to see how the illustration and the shared record move together.
+              Select a stage to see what the team records at each step.
             </p>
           </div>
 
@@ -288,7 +287,7 @@ export default function LandingPage() {
                   type="button"
                   aria-pressed={selected}
                   onClick={() => setStage(item.id)}
-                  className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none ${
+                  className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border p-4 text-left transition-colors hover:border-muted-foreground/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
                     selected
                       ? 'border-primary bg-card shadow-[0_1px_2px_rgba(0,0,0,0.08)]'
                       : 'border-border bg-background/60 hover:border-muted-foreground/40 hover:bg-card'
