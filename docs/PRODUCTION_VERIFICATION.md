@@ -6,7 +6,9 @@ On 23 December 2026, Vercel published [IncidentFlow](https://incidentflow-saiven
 
 HTTP checks returned 200 for the React entry document at `/`, `/login`, `/dashboard` and `/incidents`, plus the entry JavaScript and CSS. Authenticated pages still require a working API.
 
-**Backend pending.** Complete [Render and Atlas setup](DEPLOYMENT.md#2-create-the-api) and use the frontend URL above for `CLIENT_URL`. Set the production `VITE_API_BASE_URL` in Vercel and rebuild before testing login. The backend URL, health check, proxy behavior and live workflows remain unverified.
+## Connected release
+
+On 23 December 2026, Render deployed commit `49fdfb6` to the free Oregon service. The first launch failed because the API could not connect to Atlas. After adding the two approved outbound ranges and redeploying, [the API health endpoint](https://incidentflow-api-cvga.onrender.com/api/v1/health) returned HTTP 200 with a connected database. The [Vercel status page](https://incidentflow-saivenkatakrishna13.vercel.app/status) showed all systems operational.
 
 ## Local results
 
@@ -29,26 +31,13 @@ Start with `TRUST_PROXY_HOPS=0`. On a direct local connection, varying forwarded
 
 Behind a proxy, the default can group users under the same login or registration quota. Verify the actual request path and independent quotas before enabling proxy trust. Follow the [proxy checks](DEPLOYMENT.md#verify-the-proxy-before-opening-access). Counters reset on process restart.
 
-## Live verification checklist
+## Live verification results
 
-The following integration checks are pending. Record the deployment date, release commit, public URLs and results after deployment.
+- Unauthenticated requests to incidents, engineers, dashboard statistics and the current user endpoint returned HTTP 401.
+- An unknown route returned 404. Malformed JSON returned 400 without a stack trace.
+- CORS preflight returned 204 for PATCH with authorization. Only the configured Vercel origin appeared in the allow-origin header, including when the request came from an unrelated origin.
+- Chromium loaded the landing, login, registration and status pages. Signed-out requests to the dashboard and incident creation page redirected to login. No page exceptions, HTTP errors or horizontal overflow appeared in these checks at 320, 375, 390, 768, 1024, 1280, 1440 and 1920 pixels.
 
-1. `GET https://<render-host>/api/v1/health` returns `200` with `data.status`
-   `healthy` and `data.database` `connected`.
-2. `GET https://<render-host>/api/v1/incidents`, `/api/v1/users/engineers`,
-   `/api/v1/dashboard/stats` and `/api/v1/auth/me` without a token return `401`.
-3. An unknown route returns JSON `404`; malformed JSON returns `400` without
-   stack traces or credential text.
-4. `OPTIONS` preflight from the exact Vercel origin returns the CORS headers.
-5. Browser console and network: no errors, no failed assets, all API calls go to
-   the Render host with HTTPS.
-6. Public pages: landing, login, register, system status.
-7. Protected pages: dashboard, incident list, create, incident detail. Check
-   direct navigation, refresh on a nested route, redirect when signed out,
-   return navigation, logout, loading and empty states, dark/light theme,
-   keyboard focus and reduced motion.
-8. Incident workflow on a temporary test account, if production writes are
-   approved: register, sign in, create incident, check incident number, assign,
-   edit, change priority, investigate, comment, monitor, resolve with notes,
-   check activity, reopen with reason, check dashboard counts, refresh, sign
-   out. Follow the approved cleanup plan for fictional data.
+## Pending verification
+
+The live smoke test created no accounts or incidents. Sign-in, incident changes, activity history and authenticated layouts have isolated local coverage. Verify them on the live service only with approved test data. Independent rate-limit quotas behind Render remain unverified.
