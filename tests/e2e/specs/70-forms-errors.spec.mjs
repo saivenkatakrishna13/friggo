@@ -302,6 +302,39 @@ test.describe('login error handling', () => {
     await expect(page).toHaveURL(/\/login/);
   });
 
+  test('a lost registration response suggests signing in without resubmitting', async ({
+    page,
+  }) => {
+    let attempts = 0;
+    page.on('request', (request) => {
+      if (request.method() === 'POST' && request.url().endsWith('/auth/register')) attempts++;
+    });
+    await mockApi(page, '**/api/v1/auth/register', { abort: true });
+    await go(page, '/register');
+    await page.fill('#register-name', 'Offline Signup');
+    await page.fill('#register-email', 'offline@example.test');
+    await page.fill('#register-password', E2E_PASSWORD);
+    await page.getByRole('button', { name: 'Create account' }).click();
+    await expect(page.getByRole('alert')).toContainText(/try signing in before registering again/i);
+    expect(attempts).toBe(1);
+  });
+
+  test('a slow cold start still completes sign in', async ({ page }) => {
+    test.setTimeout(60_000);
+    await page.route('**/api/v1/auth/login', async (route) => {
+      const response = await route.fetch();
+      await new Promise((resolve) => setTimeout(resolve, 12_000));
+      await route.fulfill({ response });
+    });
+
+    await go(page, '/login');
+    await page.fill('#login-email', userEmail('engineerB'));
+    await page.fill('#login-password', E2E_PASSWORD);
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page).toHaveURL(/\/dashboard/, { timeout: 30_000 });
+    await expect(page.getByRole('button', { name: /current user menu/i })).toBeVisible();
+  });
+
   test('a network failure on login shows a recovery message', async ({ page }) => {
     await mockApi(page, '**/api/v1/auth/login', { abort: true, status: 0 });
     await go(page, '/login');
