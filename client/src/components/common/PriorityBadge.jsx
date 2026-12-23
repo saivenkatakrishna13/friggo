@@ -44,9 +44,7 @@ export default function PriorityBadge({ priority, showDescriptor = false, classN
     >
       <Icon className="size-3" aria-hidden="true" />
       <span>{priority}</span>
-      {showDescriptor && descriptor ? (
-        <span className="font-normal opacity-85">{descriptor}</span>
-      ) : null}
+      {showDescriptor && descriptor ? <span className="font-normal">{descriptor}</span> : null}
     </span>
   );
 }
