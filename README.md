@@ -362,3 +362,13 @@ Incident changes and timeline entries commit together. A standalone MongoDB serv
 health and authentication checks but cannot run these transactions. With `mongod` on PATH,
 run `node --test server/checks/incidents.mongo.js` to exercise rollback, concurrent writes
 and the full workflow on a disposable local replica set. The check cleans up its own data.
+
+### Browsing changing incident lists
+
+Use `GET /api/v1/incidents?page=1&limit=10` for numbered pages and total counts.
+New reports can shift the offsets between requests. For sequential browsing, start with
+`GET /api/v1/incidents?cursor=start&limit=10`. Send the returned `data.pagination.nextCursor`
+as the next `cursor` until it is null. Omit `page` and keep filters and sorting unchanged.
+Cursor responses include `limit`, `hasNextPage` and `nextCursor`. Restart when changing filters.
+The default creation-time order avoids repeats from newer reports. Editing a sort field
+such as priority can still move records across the cursor.

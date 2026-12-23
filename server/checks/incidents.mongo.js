@@ -159,6 +159,8 @@ test('real incident transactions, concurrent writes and lifecycle', async (t) =>
         6
       );
       assert.equal(summary.recentIncidents.length, 5);
+      assert.equal(summary.recentIncidents[0].reportedBy.id, user.id);
+      assert.equal(summary.recentIncidents[0].assignedTo.name, user.name);
     }
   }
   assert.equal(current.status, 'investigating');
@@ -212,4 +214,28 @@ test('real incident transactions, concurrent writes and lifecycle', async (t) =>
       assert.equal(summary.activeP1, current.priority === 'P1' ? 2 : 1);
     }
   );
+
+  await t.test('cursor paging avoids repeats after inserts and breaks priority ties', async () => {
+    const list = async (filters) => (await call('get').query(filters).expect(200)).body.data;
+    const original = await list({ limit: 10 });
+    const first = await list({ cursor: 'start', limit: 3 });
+    await create().expect(201);
+    const second = await list({ cursor: first.pagination.nextCursor, limit: 4 });
+    assert.deepEqual([...first.incidents, ...second.incidents], original.incidents);
+    assert.equal(second.pagination.nextCursor, null);
+    const filters = { sortBy: 'priority', order: 'asc', search: 'cache' };
+    const expected = await list(filters);
+    const seen = [];
+    let cursor = 'start';
+    do {
+      const page = await list({ ...filters, cursor, limit: 2 });
+      seen.push(...page.incidents);
+      assert.ok(seen.length <= expected.incidents.length);
+      cursor = page.pagination.nextCursor;
+    } while (cursor);
+    assert.deepEqual(seen, expected.incidents);
+    const summary = await stats();
+    assert.equal(summary.total, 8);
+    assert.equal(summary.recentIncidents[0].incidentNumber, 'INC-0008');
+  });
 });

@@ -190,6 +190,43 @@ function buildIncidentSort(filters = {}) {
   return { [sortBy]: direction, _id: direction };
 }
 
+// Use the last displayed sort value and ID so inserts before that row cannot shift the next page.
+async function cursorPage(query, sort, limit, cursor) {
+  const [field, direction] = Object.entries(sort)[0];
+  const comparison = direction === 1 ? '$gt' : '$lt';
+  let filter = query;
+  if (cursor !== 'start') {
+    const [, , raw, id] = cursor.split('.');
+    const value = field === 'priority' ? raw : new Date(Number(raw));
+    filter = {
+      $and: [
+        query,
+        {
+          $or: [
+            { [field]: { [comparison]: value } },
+            { [field]: value, _id: { [comparison]: new Types.ObjectId(id) } },
+          ],
+        },
+      ],
+    };
+  }
+  const incidents = await Incident.find(filter)
+    .sort(sort)
+    .limit(limit + 1)
+    .select(LIST_PROJECTION)
+    .populate(LIST_POPULATE)
+    .lean();
+  const hasNextPage = incidents.length > limit;
+  let nextCursor = null;
+  if (hasNextPage) {
+    incidents.pop();
+    const last = incidents.at(-1);
+    const value = field === 'priority' ? last.priority : last[field].getTime();
+    nextCursor = [field, direction === 1 ? 'asc' : 'desc', value, last._id].join('.');
+  }
+  return { incidents, pagination: { limit, hasNextPage, nextCursor } };
+}
+
 /**
  * Paginated incident list with optional filters and deterministic sorting.
  * Counts all records that match the filter before applying pagination.
@@ -197,6 +234,7 @@ function buildIncidentSort(filters = {}) {
 export async function listIncidents({ page = 1, limit = 10, filters = {}, actor } = {}) {
   const query = buildIncidentFilter({ filters, actor });
   const sort = buildIncidentSort(filters);
+  if (filters.cursor) return cursorPage(query, sort, limit, filters.cursor);
   const skip = getPaginationSkip(page, limit);
 
   const [totalItems, incidents] = await Promise.all([

@@ -51,7 +51,7 @@ function setupListTest({
     capturedFilter = filter;
     return createQuery((state) => {
       capturedState = state;
-      return items;
+      return items.slice(state.skip, state.skip + state.limit);
     });
   });
 
@@ -134,7 +134,12 @@ test('listIncidentsQuerySchema rejects invalid filters, dates, sorting and unkno
 });
 
 test('GET /api/v1/incidents combines all filters with AND and counts before pagination', async () => {
-  const setup = setupListTest({ totalItems: 7, items: [] });
+  const items = Array.from({ length: 7 }, (_, index) => ({
+    _id: new mongoose.Types.ObjectId(),
+    incidentNumber: 'INC-' + String(index + 1).padStart(4, '0'),
+    status: 'investigating',
+  }));
+  const setup = setupListTest({ totalItems: items.length, items });
   const assignedId = new mongoose.Types.ObjectId().toString();
   const query = new URLSearchParams({
     search: '  gateway  ',
@@ -157,7 +162,10 @@ test('GET /api/v1/incidents combines all filters with AND and counts before pagi
 
   assert.equal(response.status, 200);
   assert.equal(response.body.message, 'Incidents retrieved successfully');
-  assert.deepEqual(response.body.data.incidents, []);
+  assert.deepEqual(
+    response.body.data.incidents.map((row) => row.incidentNumber),
+    ['INC-0006', 'INC-0007']
+  );
   assert.deepEqual(response.body.data.pagination, {
     page: 2,
     limit: 5,
@@ -327,6 +335,10 @@ test('GET /api/v1/incidents rejects malformed filters, operators, arrays and uns
     'limit=101',
     'limit=0',
     'page=abc',
+    'cursor=start&page=2',
+    'cursor=priority.asc.P1.507f1f77bcf86cd799439011',
+    'cursor=createdAt.desc.P1.507f1f77bcf86cd799439011',
+    'cursor[$gt]=1',
     'page=9007199254740992',
     '%24or=status',
   ];
@@ -346,13 +358,21 @@ test('GET /api/v1/incidents rejects malformed filters, operators, arrays and uns
 });
 
 test('GET /api/v1/incidents returns matching totals and an empty list for a page past the end', async () => {
-  const setup = setupListTest({ totalItems: 23, items: [] });
+  const items = Array.from({ length: 23 }, (_, index) => ({
+    _id: new mongoose.Types.ObjectId(),
+    incidentNumber: 'INC-' + String(index + 1).padStart(4, '0'),
+    status: 'resolved',
+  }));
+  const setup = setupListTest({ totalItems: items.length, items });
 
   const pageThree = await request(setup.app)
     .get(`${BASE_URL}?status=resolved&page=3&limit=10`)
     .set('Authorization', setup.token);
   assert.equal(pageThree.status, 200);
-  assert.deepEqual(pageThree.body.data.incidents, []);
+  assert.deepEqual(
+    pageThree.body.data.incidents.map((row) => row.incidentNumber),
+    ['INC-0021', 'INC-0022', 'INC-0023']
+  );
   assert.deepEqual(pageThree.body.data.pagination, {
     page: 3,
     limit: 10,

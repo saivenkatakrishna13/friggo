@@ -156,6 +156,17 @@ export const createIncidentSchema = z
 export const listIncidentsQuerySchema = z
   .object({
     ...paginationQuerySchema(INCIDENT_PAGINATION.DEFAULT_LIST_LIMIT).shape,
+    cursor: z
+      .union([
+        z.literal('start'),
+        z
+          .string()
+          .max(64)
+          .regex(
+            /^(createdAt|updatedAt|priority)\.(asc|desc)\.(P[1-4]|[0-9]{1,15})\.[a-f0-9]{24}$/
+          ),
+      ])
+      .optional(),
     search: searchSchema.optional(),
     status: statusSchema.optional(),
     priority: prioritySchema.optional(),
@@ -168,6 +179,22 @@ export const listIncidentsQuerySchema = z
     order: orderSchema.optional(),
   })
   .strict()
+  .refine(
+    ({ cursor, page, sortBy = 'createdAt', order = 'desc' }) => {
+      if (!cursor) return true;
+      if (page !== 1) return false;
+      if (cursor === 'start') return true;
+      const [field, direction, value] = cursor.split('.');
+      return (
+        field === sortBy &&
+        direction === order &&
+        (field === 'priority'
+          ? INCIDENT_PRIORITY_VALUES.includes(value)
+          : Number.isFinite(Number(value)))
+      );
+    },
+    { message: 'Use page 1 and the original sort for cursor pagination', path: ['cursor'] }
+  )
   .refine((data) => !(data.from && data.to && data.from > data.to), {
     message: 'End date must not be earlier than start date',
     path: ['to'],
