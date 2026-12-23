@@ -123,8 +123,8 @@ const orderSchema = z.enum(LIST_SORT_ORDERS, {
 
 function paginationQuerySchema(defaultLimit) {
   const positiveInteger = z
-    .string()
-    .regex(/^[1-9][0-9]*$/)
+    .string({ error: 'Provide a single positive integer' })
+    .regex(/^[1-9][0-9]*$/, 'Provide a single positive integer')
     .transform(Number);
   return z
     .object({

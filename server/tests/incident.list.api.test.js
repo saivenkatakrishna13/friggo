@@ -343,6 +343,16 @@ test('GET /api/v1/incidents rejects malformed filters, operators, arrays and uns
     '%24or=status',
   ];
 
+  for (const field of ['limit', 'page']) {
+    const response = await request(setup.app)
+      .get(`${BASE_URL}?${field}=1&${field}=10`)
+      .set('Authorization', setup.token)
+      .expect(400);
+    assert.deepEqual(response.body.errors, [
+      { field, message: 'Provide a single positive integer' },
+    ]);
+  }
+
   for (const query of invalidQueries) {
     const response = await request(setup.app)
       .get(`${BASE_URL}?${query}`)
