@@ -40,7 +40,7 @@ export default function BreakdownList({ title, description, rows, total, emptyMe
               {row.to ? (
                 <Link
                   to={row.to}
-                  className="-m-1.5 block rounded-lg p-1.5 transition-colors hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+                  className="-m-1.5 block rounded-lg p-1.5 transition-colors hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                   aria-label={`${row.accessibleLabel || title}: ${row.count}. View matching incidents`}
                 >
                   {content}

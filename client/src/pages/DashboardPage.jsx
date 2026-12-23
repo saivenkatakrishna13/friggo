@@ -95,11 +95,11 @@ function RecentIncidents({ incidents }) {
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold">Recent incidents</h2>
-          <p className="mt-1 text-xs text-muted-foreground">Five newest in the workspace</p>
+          <p className="mt-1 text-xs text-muted-foreground">Five newest incidents</p>
         </div>
         <Link
           to="/incidents"
-          className="inline-flex items-center gap-1 rounded-md text-xs font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+          className="inline-flex items-center gap-1 rounded-md text-xs font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
           View all
           <ArrowUpRight className="size-3" aria-hidden="true" />
@@ -129,7 +129,7 @@ function RecentIncidents({ incidents }) {
               <Link
                 to={`/incidents/${incident.id}`}
                 state={{ from: '/dashboard' }}
-                className="-mx-2 block rounded-lg px-2 py-3 transition-colors hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+                className="-mx-2 block rounded-lg px-2 py-3 transition-colors hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="mono-id text-muted-foreground">{incident.incidentNumber}</span>
@@ -196,7 +196,7 @@ export default function DashboardPage() {
           key: 'activeP1',
           label: 'Active P1',
           value: data.activeP1,
-          helper: 'Only active P1 incidents. Resolved P1 is not included.',
+          helper: 'P1 incidents that are still open',
           Icon: AlertTriangle,
           tone: 'danger',
         },
@@ -292,8 +292,8 @@ export default function DashboardPage() {
             <div className="rounded-xl border border-dashed border-border bg-surface/50 px-4 py-4">
               <p className="text-sm font-medium">No incidents yet</p>
               <p className="mt-1 text-xs text-muted-foreground">
-                Metrics show real zero values until your team creates the first incident. Create one
-                to start the workspace timeline.
+                Counts are zero until your team creates the first incident. Create one to start the
+                timeline.
               </p>
             </div>
           ) : null}
@@ -332,7 +332,7 @@ export default function DashboardPage() {
             />
             <BreakdownList
               title="Priority breakdown"
-              description="All incidents by priority. P1 is not only active P1."
+              description="All incidents by priority"
               rows={priorityRows}
               total={data.total}
               emptyMessage="No incidents yet. Priority counts will appear here."

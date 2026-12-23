@@ -46,7 +46,7 @@ export default function MetricCard({ label, value, helper, Icon, to, tone = 'pri
     return (
       <Link
         to={to}
-        className="group relative block rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/45 hover:bg-accent/35 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+        className="group relative block rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/45 hover:bg-accent/35 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       >
         {content}
       </Link>

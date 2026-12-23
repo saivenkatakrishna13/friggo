@@ -40,7 +40,7 @@ export default function TrendChart({ data }) {
 
   const activeDay = activeIndex !== null ? normalized[activeIndex] : null;
   const activeCenterX = activeIndex !== null ? PADDING.left + columnWidth * (activeIndex + 0.5) : 0;
-  const tooltipLeft = Math.min(84, Math.max(16, (activeCenterX / WIDTH) * 100));
+  const tooltipLeft = (activeCenterX / WIDTH) * 100;
   const allZero = normalized.every((day) => day.created === 0 && day.resolved === 0);
 
   return (
@@ -123,23 +123,27 @@ export default function TrendChart({ data }) {
 
                 {createdHeight > 0 ? (
                   <rect
+                    className="chart-bar"
                     x={centerX - barWidth - 2}
                     y={baselineY - createdHeight}
                     width={barWidth}
                     height={createdHeight}
                     rx={Math.min(3, barWidth / 2)}
                     fill="var(--chart-created)"
+                    style={{ animationDelay: `${index * 40}ms` }}
                   />
                 ) : null}
 
                 {resolvedHeight > 0 ? (
                   <rect
+                    className="chart-bar"
                     x={centerX + 2}
                     y={baselineY - resolvedHeight}
                     width={barWidth}
                     height={resolvedHeight}
                     rx={Math.min(3, barWidth / 2)}
                     fill="var(--chart-resolved)"
+                    style={{ animationDelay: `${index * 40 + 20}ms` }}
                   />
                 ) : null}
 
@@ -159,12 +163,12 @@ export default function TrendChart({ data }) {
 
         {activeDay ? (
           <div
-            role="status"
-            className="pointer-events-none absolute top-2 z-10 w-max min-w-40 -translate-x-1/2 rounded-lg border border-border bg-popover p-2.5 text-xs shadow-lg"
-            style={{ left: `${tooltipLeft}%` }}
+            aria-hidden="true"
+            className="pointer-events-none absolute top-2 z-10 left-[var(--tip-left)] w-44 -translate-x-1/2 rounded-lg border border-border bg-popover p-2.5 text-xs shadow-lg max-sm:right-0 max-sm:left-auto max-sm:w-40 max-sm:translate-x-0"
+            style={{ '--tip-left': `clamp(5.5rem, ${tooltipLeft}%, calc(100% - 5.5rem))` }}
           >
             <p className="font-medium text-foreground">{formatUtcLongDate(activeDay.date)}</p>
-            <p className="mt-0.5 text-[11px] text-muted-foreground">UTC calendar day</p>
+            <p className="mt-0.5 text-[11px] text-muted-foreground">UTC day</p>
             <div className="mt-2 space-y-1.5">
               <p className="flex items-center justify-between gap-5">
                 <span className="inline-flex items-center gap-1.5 text-muted-foreground">
@@ -218,7 +222,7 @@ export default function TrendChart({ data }) {
           </li>
         </ul>
         <span className="text-[11px] text-muted-foreground">
-          Seven UTC days including today. Hover or focus a day for values.
+          Seven UTC days. Hover or focus a day to see its values.
         </span>
       </div>
 
@@ -229,8 +233,7 @@ export default function TrendChart({ data }) {
       ) : null}
 
       <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-        Resolved counts include incidents that are currently resolved with a resolvedAt date in this
-        window. Reopened incidents drop out of the resolved trend because they are active again.
+        Reopened incidents leave the resolved count until your team resolves them again.
       </p>
     </div>
   );
