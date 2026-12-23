@@ -88,3 +88,65 @@ export async function createIncidentRequest(payload) {
   const response = await apiClient.post('/incidents', payload);
   return response.data?.data?.incident;
 }
+
+async function patchIncident(id, suffix, payload) {
+  const encodedId = encodeURIComponent(id);
+  const response = await apiClient.patch(`/incidents/${encodedId}${suffix}`, payload);
+  return response.data?.data?.incident;
+}
+
+/**
+ * PATCH /incidents/:id updates editable fields. Send only changed fields
+ * plus the captured version.
+ */
+export async function updateIncidentRequest(id, payload) {
+  return patchIncident(id, '', payload);
+}
+
+/**
+ * PATCH /incidents/:id/assignee assigns, reassigns or unassigns.
+ */
+export async function assignIncidentRequest(id, payload) {
+  return patchIncident(id, '/assignee', payload);
+}
+
+/**
+ * PATCH /incidents/:id/priority changes the priority.
+ */
+export async function updateIncidentPriorityRequest(id, payload) {
+  return patchIncident(id, '/priority', payload);
+}
+
+/**
+ * PATCH /incidents/:id/status moves through the status workflow.
+ */
+export async function updateIncidentStatusRequest(id, payload) {
+  return patchIncident(id, '/status', payload);
+}
+
+/**
+ * POST /incidents/:id/resolve resolves a monitoring incident.
+ */
+export async function resolveIncidentRequest(id, payload) {
+  const encodedId = encodeURIComponent(id);
+  const response = await apiClient.post(`/incidents/${encodedId}/resolve`, payload);
+  return response.data?.data?.incident;
+}
+
+/**
+ * POST /incidents/:id/reopen reopens a resolved incident.
+ */
+export async function reopenIncidentRequest(id, payload) {
+  const encodedId = encodeURIComponent(id);
+  const response = await apiClient.post(`/incidents/${encodedId}/reopen`, payload);
+  return response.data?.data?.incident;
+}
+
+/**
+ * POST /incidents/:id/comments adds a plain-text comment. Body is { message } only.
+ */
+export async function addIncidentCommentRequest(id, message) {
+  const encodedId = encodeURIComponent(id);
+  const response = await apiClient.post(`/incidents/${encodedId}/comments`, { message });
+  return response.data?.data?.activity;
+}
