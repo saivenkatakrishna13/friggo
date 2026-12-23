@@ -1,0 +1,40 @@
+# Render Blueprint for the IncidentFlow API.
+#
+# The repository is a monorepo: the API lives in server/ and the frontend in
+# client/. This Blueprint deploys the API only. Host the frontend on Vercel.
+#
+# Secret values are not stored here. Each variable with `sync: false` is asked
+# for once in the Render Dashboard during Blueprint creation.
+
+services:
+  - type: web
+    name: incidentflow-api
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/v1/health
+    maxShutdownDelaySeconds: 30
+    envVars:
+      - key: NODE_VERSION
+        value: '22.x'
+      # Set 0 initially. See docs/DEPLOYMENT.md before enabling 1.
+      - key: TRUST_PROXY_HOPS
+        sync: false
+      - key: NODE_ENV
+        value: production
+      # Public origin of the Vercel deployment, used by the CORS allowlist.
+      # Example: https://incidentflow.vercel.app
+      - key: CLIENT_URL
+        sync: false
+      # MongoDB Atlas connection string, including the database name.
+      # Example: mongodb+srv://USER:PASSWORD@CLUSTER/DATABASE
+      - key: MONGODB_URI
+        sync: false
+      # Hexadecimal secret. Generate with:
+      # node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_EXPIRES_IN
+        value: 1h
