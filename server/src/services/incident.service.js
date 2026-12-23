@@ -1,3 +1,4 @@
+import { Types } from 'mongoose';
 import Incident from '../models/Incident.js';
 import {
   DEFAULT_INCIDENT_PRIORITY,
@@ -25,6 +26,10 @@ import {
 } from '../utils/incidentPermissions.js';
 import { assertEligibleAssignee, findActiveEngineer, getUserDisplayName } from './user.service.js';
 import { createActivity } from './incidentActivity.service.js';
+import {
+  INCIDENT_SUMMARY_POPULATE as LIST_POPULATE,
+  INCIDENT_SUMMARY_PROJECTION as LIST_PROJECTION,
+} from '../utils/incidentResponse.js';
 
 const INCIDENT_NOT_FOUND_MESSAGE = 'Incident not found';
 const CONFLICT_MESSAGE = 'This incident has been updated by another user. Refresh and try again.';
@@ -39,15 +44,11 @@ const DETAIL_POPULATE = [
   { path: 'resolvedBy', select: 'name' },
 ];
 
-const LIST_POPULATE = [
-  { path: 'reportedBy', select: 'name' },
-  { path: 'assignedTo', select: 'name' },
-];
-
-const LIST_PROJECTION =
-  'incidentNumber title priority status category affectedService reportedBy assignedTo createdAt updatedAt';
-
 const EDITABLE_FIELDS = Object.freeze(['title', 'description', 'category', 'affectedService']);
+const DAY_IN_MS = 24 * 60 * 60 * 1000;
+const SEARCH_FIELDS = Object.freeze(['incidentNumber', 'title', 'description', 'affectedService']);
+const LIST_SORT_FIELDS = Object.freeze(['createdAt', 'updatedAt', 'priority']);
+const ACTOR_ID_PATTERN = /^[0-9a-fA-F]{24}$/;
 
 function getStoredVersion(incident) {
   return Number.isInteger(incident.__v) && incident.__v >= 0 ? incident.__v : 0;
@@ -107,24 +108,101 @@ export async function getIncidentById(incidentId) {
   return loadIncidentDetail(incidentId);
 }
 
-/**
- * Phase 4B adds search and filters here. Phase 4A returns all incidents.
- */
-function buildIncidentFilter(filters = {}) {
-  return { ...filters };
+function escapeRegex(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function getActorObjectId(actor) {
+  const actorId = String(actor?.id ?? actor?._id ?? '');
+
+  if (!ACTOR_ID_PATTERN.test(actorId)) {
+    throw new ApiError(401, 'Authentication required');
+  }
+
+  return new Types.ObjectId(actorId);
+}
+
+function parseUtcDateStartMs(dateString) {
+  return new Date(`${dateString}T00:00:00.000Z`).getTime();
+}
+
+function buildIncidentFilter({ filters = {}, actor } = {}) {
+  const query = {};
+
+  if (filters.status) {
+    query.status = filters.status;
+  }
+
+  if (filters.priority) {
+    query.priority = filters.priority;
+  }
+
+  if (filters.category) {
+    query.category = filters.category;
+  }
+
+  if (filters.assignedTo) {
+    if (filters.assignedTo === 'unassigned') {
+      query.assignedTo = null;
+    } else if (filters.assignedTo === 'me') {
+      query.assignedTo = getActorObjectId(actor);
+    } else {
+      query.assignedTo = new Types.ObjectId(filters.assignedTo);
+    }
+  }
+
+  if (filters.reportedBy) {
+    query.reportedBy =
+      filters.reportedBy === 'me'
+        ? getActorObjectId(actor)
+        : new Types.ObjectId(filters.reportedBy);
+  }
+
+  if (filters.search) {
+    const escapedSearch = escapeRegex(filters.search);
+    query.$or = SEARCH_FIELDS.map((field) => ({
+      [field]: { $regex: escapedSearch, $options: 'i' },
+    }));
+  }
+
+  if (filters.from || filters.to) {
+    const createdAt = {};
+
+    if (filters.from) {
+      createdAt.$gte = new Date(parseUtcDateStartMs(filters.from));
+    }
+
+    if (filters.to) {
+      createdAt.$lt = new Date(parseUtcDateStartMs(filters.to) + DAY_IN_MS);
+    }
+
+    query.createdAt = createdAt;
+  }
+
+  return query;
+}
+
+function buildIncidentSort(filters = {}) {
+  const sortBy = LIST_SORT_FIELDS.includes(filters.sortBy) ? filters.sortBy : 'createdAt';
+  const order = filters.order === 'asc' ? 'asc' : 'desc';
+  const direction = order === 'asc' ? 1 : -1;
+
+  return { [sortBy]: direction, _id: direction };
 }
 
 /**
- * Paginated incident list, newest first with a deterministic tie-break on _id.
+ * Paginated incident list with optional filters and deterministic sorting.
+ * Counts all records that match the filter before applying pagination.
  */
-export async function listIncidents({ page, limit, filters } = {}) {
-  const query = buildIncidentFilter(filters);
+export async function listIncidents({ page = 1, limit = 10, filters = {}, actor } = {}) {
+  const query = buildIncidentFilter({ filters, actor });
+  const sort = buildIncidentSort(filters);
   const skip = getPaginationSkip(page, limit);
 
   const [totalItems, incidents] = await Promise.all([
     Incident.countDocuments(query),
     Incident.find(query)
-      .sort({ createdAt: -1, _id: -1 })
+      .sort(sort)
       .skip(skip)
       .limit(limit)
       .select(LIST_PROJECTION)

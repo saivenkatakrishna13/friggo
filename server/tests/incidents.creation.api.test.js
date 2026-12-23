@@ -582,7 +582,7 @@ test('GET /api/v1/incidents rejects invalid pagination and unknown filters with 
     'limit=0',
     'limit=101',
     'limit=abc',
-    'status=reported',
+    'team=platform',
   ];
 
   for (const query of invalidQueries) {

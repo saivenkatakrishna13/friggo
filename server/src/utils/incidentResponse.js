@@ -1,3 +1,11 @@
+export const INCIDENT_SUMMARY_PROJECTION =
+  'incidentNumber title priority status category affectedService reportedBy assignedTo createdAt updatedAt';
+
+export const INCIDENT_SUMMARY_POPULATE = Object.freeze([
+  { path: 'reportedBy', select: 'name' },
+  { path: 'assignedTo', select: 'name' },
+]);
+
 function toIsoString(value) {
   if (value === null || value === undefined) {
     return null;

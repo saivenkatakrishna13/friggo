@@ -9,6 +9,10 @@ import {
   INCIDENT_VALIDATION_LIMITS,
 } from '../constants/incident.constants.js';
 const OBJECT_ID_PATTERN = /^[0-9a-fA-F]{24}$/;
+const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const SEARCH_MAX_LENGTH = 100;
+const LIST_SORT_FIELDS = Object.freeze(['createdAt', 'updatedAt', 'priority']);
+const LIST_SORT_ORDERS = Object.freeze(['asc', 'desc']);
 const EDITABLE_INCIDENT_FIELDS = Object.freeze([
   'title',
   'description',
@@ -75,6 +79,48 @@ const statusSchema = z.enum(INCIDENT_STATUS_VALUES, {
   error: `Status must be one of: ${INCIDENT_STATUS_VALUES.join(', ')}`,
 });
 
+function isValidUtcCalendarDate(value) {
+  if (!DATE_ONLY_PATTERN.test(value)) {
+    return false;
+  }
+
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+const dateOnlySchema = z
+  .string({ error: 'Date must use YYYY-MM-DD format' })
+  .refine(isValidUtcCalendarDate, 'Date must be a real UTC calendar date in YYYY-MM-DD format');
+
+const searchSchema = z
+  .string({ error: 'Search must be a string' })
+  .trim()
+  .min(1, 'Search must be at least 1 character')
+  .refine((value) => !value.includes('\0'), 'Search cannot contain a null character')
+  .max(SEARCH_MAX_LENGTH, 'Search must be at most 100 characters');
+
+const assignedToFilterSchema = z
+  .string({ error: 'assignedTo must be a user ID, me or unassigned' })
+  .refine(
+    (value) => value === 'me' || value === 'unassigned' || OBJECT_ID_PATTERN.test(value),
+    'assignedTo must be a user ID, me or unassigned'
+  );
+
+const reportedByFilterSchema = z
+  .string({ error: 'reportedBy must be a user ID or me' })
+  .refine(
+    (value) => value === 'me' || OBJECT_ID_PATTERN.test(value),
+    'reportedBy must be a user ID or me'
+  );
+
+const sortBySchema = z.enum(LIST_SORT_FIELDS, {
+  error: `sortBy must be one of: ${LIST_SORT_FIELDS.join(', ')}`,
+});
+
+const orderSchema = z.enum(LIST_SORT_ORDERS, {
+  error: `order must be one of: ${LIST_SORT_ORDERS.join(', ')}`,
+});
+
 function paginationQuerySchema(defaultLimit) {
   const positiveInteger = z
     .string()
@@ -107,9 +153,25 @@ export const createIncidentSchema = z
   })
   .strict();
 
-export const listIncidentsQuerySchema = paginationQuerySchema(
-  INCIDENT_PAGINATION.DEFAULT_LIST_LIMIT
-);
+export const listIncidentsQuerySchema = z
+  .object({
+    ...paginationQuerySchema(INCIDENT_PAGINATION.DEFAULT_LIST_LIMIT).shape,
+    search: searchSchema.optional(),
+    status: statusSchema.optional(),
+    priority: prioritySchema.optional(),
+    category: categorySchema.optional(),
+    assignedTo: assignedToFilterSchema.optional(),
+    reportedBy: reportedByFilterSchema.optional(),
+    from: dateOnlySchema.optional(),
+    to: dateOnlySchema.optional(),
+    sortBy: sortBySchema.optional(),
+    order: orderSchema.optional(),
+  })
+  .strict()
+  .refine((data) => !(data.from && data.to && data.from > data.to), {
+    message: 'End date must not be earlier than start date',
+    path: ['to'],
+  });
 
 export const activityQuerySchema = paginationQuerySchema(
   INCIDENT_PAGINATION.DEFAULT_ACTIVITY_LIMIT

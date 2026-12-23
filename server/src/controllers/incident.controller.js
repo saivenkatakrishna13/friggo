@@ -41,8 +41,13 @@ export const createIncident = asyncHandler(async (req, res) => {
  * GET /api/v1/incidents
  */
 export const listIncidents = asyncHandler(async (req, res) => {
-  const { page, limit } = req.validated.query;
-  const { incidents, pagination } = await listIncidentsService({ page, limit });
+  const { page, limit, ...filters } = req.validated.query;
+  const { incidents, pagination } = await listIncidentsService({
+    page,
+    limit,
+    filters,
+    actor: req.user,
+  });
 
   return successResponse(res, {
     message: 'Incidents retrieved successfully',

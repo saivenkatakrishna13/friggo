@@ -290,7 +290,7 @@ test('list pagination schemas apply defaults and enforce limits', () => {
     expectIssue(schema.safeParse({ page: 'abc' }), 'page');
     expectIssue(schema.safeParse({ limit: '0' }), 'limit');
     expectIssue(schema.safeParse({ limit: '101' }), 'limit');
-    expectIssue(schema.safeParse({ status: 'open' }));
+    expectIssue(schema.safeParse({ unsupported: 'value' }));
   }
 });
 
@@ -322,4 +322,8 @@ test('pagination rejects arrays, non-decimal values and unsafe offsets', () => {
     }
     expectIssue(schema.safeParse({ limit: ['5'] }), 'limit');
   }
+});
+
+test('rejects embedded nulls before constructing MongoDB search expressions', () => {
+  expectIssue(listIncidentsQuerySchema.safeParse({ search: 'cache\0miss' }), 'search');
 });
