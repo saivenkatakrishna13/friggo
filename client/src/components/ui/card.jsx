@@ -26,9 +26,9 @@ function CardHeader({ className, ...props }) {
   );
 }
 
-function CardTitle({ className, ...props }) {
+function CardTitle({ as: Component = 'div', className, ...props }) {
   return (
-    <div
+    <Component
       data-slot="card-title"
       className={cn('leading-tight font-semibold', className)}
       {...props}
@@ -36,9 +36,9 @@ function CardTitle({ className, ...props }) {
   );
 }
 
-function CardDescription({ className, ...props }) {
+function CardDescription({ as: Component = 'div', className, ...props }) {
   return (
-    <div
+    <Component
       data-slot="card-description"
       className={cn('text-sm text-muted-foreground', className)}
       {...props}
