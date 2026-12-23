@@ -59,7 +59,7 @@ The client timeout was 10 seconds in the deployed build. This produced a real fi
 - The first sign-in or registration attempt could time out while the API was still starting.
 - A registration request still reached the server after the client gave up. The account was created even though the page reported a failure, and a retry returned a duplicate-email conflict.
 
-The revised client starts a health check as the authentication form opens. Login and registration wait up to 65 seconds. Other requests retain the 10-second timeout. If registration loses its response, the form recommends trying sign-in before resubmitting. It never automatically repeats the registration.
+The revised client starts a health check as the authentication form opens. Login and registration wait up to 65 seconds. Health checks now use the same timeout. Other requests retain the 10-second default. If registration loses its response, the form recommends trying sign-in before resubmitting. It never automatically repeats the registration.
 
 ### Live workflow with fictional data
 
@@ -168,3 +168,45 @@ The registration page also handles uncertain submission outcomes. The lost-respo
 - `TRUST_PROXY_HOPS` stays `0`. All visitors can share one rate-limit key. Independent quotas behind Render remain unverified.
 - Administrator workflows were tested only in isolation.
 - The registration and login counters are per process, so they reset when Render restarts the service.
+
+## Phase 8C follow-up review
+
+Freebuff ran a read-only production review and a full local regression pass on 23 December 2026. No production account, incident or setting was changed during this review.
+
+### Live read-only results
+
+- `GET /api/v1/health` returned 200 with `status: healthy` and `database: connected`. Warm health responses took 0.79 s, 0.71 s, 1.15 s and 0.34 s. The service reported 45 minutes of uptime.
+- The Vercel entry document returned 200. The deployed entry script was 428,818 bytes and the CSS was 55,676 bytes. Both returned 200.
+- The entry document returned 200 for `/`, `/login`, `/register` and `/status` at 6 viewport widths from 320 × 568 to 1920 × 1080. No horizontal overflow, console error or failed request appeared.
+- Signed-out requests to `/dashboard`, `/incidents`, `/incidents/new` and a valid incident URL redirected to `/login` with the `returnTo` parameter. A refresh on `/status` kept the page.
+- The status page showed `All systems operational` with API connected and MongoDB connected. No browser request used a localhost address. The landing page made no API request.
+- The open production preflight still allows only the configured Vercel origin, as recorded above.
+
+### Authenticated production workflows
+
+The authenticated workflows in the earlier section were verified on the deployed release. This follow-up did not repeat writes because no new test-data approval was given. The production test records from that run remain unchanged: fictional `example.com` engineer accounts, incidents `INC-0001` and `INC-0002` in Resolved state, and their normal activity.
+
+### Additional correction implemented
+
+| Severity | File                       | Correction                                                                                                                                | Regression test                                  |
+| -------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| MEDIUM   | `client/src/api/health.js` | Health requests wait up to 65 seconds, so the status page waits for a waking API instead of reporting it as unavailable after 10 seconds. | New status warm-up test in `80-responsive-a11y`. |
+
+The previous client used the 10-second default timeout for `/health`. A free Render cold start took 17.5 seconds in the earlier run, so the first visit to the status page after inactivity showed `Backend unavailable` while the API was still starting. The health request is a read-only GET, so the longer wait adds no retry risk. The regression test delays the response by 12 seconds and checks that the page reaches the operational state.
+
+### Regression after the follow-up correction
+
+| Suite                                                 | Result                                             | Status |
+| ----------------------------------------------------- | -------------------------------------------------- | ------ |
+| `npm run lint`                                        | exit 0                                             | PASS   |
+| `npm run format:check`                                | exit 0                                             | PASS   |
+| `npm --prefix client test`                            | 19 tests, 19 pass, 0 fail                          | PASS   |
+| `env -u PORT npm --prefix server test`                | 290 tests, 290 pass, 0 fail                        | PASS   |
+| `npm run build`                                       | exit 0, one chunk-size warning                     | PASS   |
+| `npm --prefix tests/e2e test`                         | 95 tests, 95 pass, 0 fail (90 existing plus 5 new) | PASS   |
+| `env -u PORT node --test server/checks/auth.mongo.js` | 1 test, 1 pass (disposable local database)         | PASS   |
+| `node --test server/checks/incidents.mongo.js`        | 3 tests, 3 pass (disposable local replica set)     | PASS   |
+
+### Screenshot evidence
+
+The [README gallery](../README.md#screenshots) uses local browser captures with fictional records. The isolated browser suite writes additional screenshots to its temporary run directory.
