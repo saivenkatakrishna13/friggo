@@ -87,6 +87,14 @@ test('real incident transactions, concurrent writes and lifecycle', async (t) =>
     api[method]('/api/v1/incidents' + path)
       .set('Authorization', 'Bearer ' + accessToken)
       .send(body);
+  const stats = async () =>
+    (
+      await api
+        .get('/api/v1/dashboard/stats')
+        .set('Authorization', 'Bearer ' + accessToken)
+        .expect(200)
+    ).body.data;
+  assert.equal((await stats()).total, 0);
   const payload = {
     title: 'Cache latency',
     description: 'Slow response for cache reads',
@@ -136,6 +144,22 @@ test('real incident transactions, concurrent writes and lifecycle', async (t) =>
     }).expect(200);
     assert.equal(response.body.data.incident.version, current.version + 1);
     current = response.body.data.incident;
+    if (action === 'resolve' || action === 'reopen') {
+      const summary = await stats();
+      const resolved = action === 'resolve' ? 1 : 0;
+      assert.equal(summary.resolved, resolved);
+      assert.equal(summary.activeAssignedToMe, 6 - resolved);
+      assert.equal(summary.trend.length, 7);
+      assert.equal(
+        summary.trend.reduce((sum, day) => sum + day.resolved, 0),
+        resolved
+      );
+      assert.equal(
+        summary.trend.reduce((sum, day) => sum + day.created, 0),
+        6
+      );
+      assert.equal(summary.recentIncidents.length, 5);
+    }
   }
   assert.equal(current.status, 'investigating');
   assert.equal(current.resolvedAt, null);
@@ -146,5 +170,46 @@ test('real incident transactions, concurrent writes and lifecycle', async (t) =>
     history
       .find((a) => a.action === 'reopened')
       .changes.some((c) => c.field === 'resolutionNotes' && c.previousValue === 'Restarted cache')
+  );
+
+  await t.test(
+    'literal search, UTC boundaries, ownership and paginated priority sort',
+    async () => {
+      const list = async (filters) => (await call('get').query(filters).expect(200)).body.data;
+      const boundary = new Date('2024-02-29T23:59:59.999Z');
+      await Incident.collection.updateOne(
+        { _id: new mongoose.Types.ObjectId(id) },
+        { $set: { title: 'Cache [v1].* failure', createdAt: boundary } }
+      );
+      const filtered = await list({
+        search: '[V1].*',
+        assignedTo: 'me',
+        reportedBy: 'me',
+        from: '2024-02-29',
+        to: '2024-02-29',
+      });
+      assert.deepEqual(
+        filtered.incidents.map((row) => row.id),
+        [id]
+      );
+      assert.equal((await list({ from: '2024-03-01', search: '.*' })).pagination.totalItems, 0);
+      await call('post', '', { ...payload, assignedTo: null, priority: 'P1' }).expect(201);
+      assert.equal((await list({ assignedTo: 'unassigned' })).pagination.totalItems, 1);
+      const sort = { sortBy: 'priority', order: 'asc', limit: 4 };
+      const first = await list(sort);
+      const second = await list({ ...sort, page: 2 });
+      const combined = [...first.incidents, ...second.incidents];
+      assert.equal(first.pagination.totalItems, 7);
+      assert.equal(new Set(combined.map((row) => row.id)).size, 7);
+      assert.deepEqual(
+        combined.map((row) => row.priority),
+        ['P1', current.priority, ...Array(5).fill('P3')]
+      );
+      const summary = await stats();
+      assert.equal(summary.unassignedActive, 1);
+      assert.equal(summary.activeAssignedToMe, 6);
+      assert.equal(summary.byCategory.database, 7);
+      assert.equal(summary.activeP1, current.priority === 'P1' ? 2 : 1);
+    }
   );
 });
