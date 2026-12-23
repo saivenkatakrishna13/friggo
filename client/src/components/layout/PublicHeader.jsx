@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowUpRight, Menu, X } from 'lucide-react';
 import PulseMark from '@/components/common/PulseMark';
@@ -11,27 +11,61 @@ const NAV_SECTIONS = [
   { id: 'workflow', label: 'Workflow' },
 ];
 
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 export default function PublicHeader() {
   const { status } = useAuth();
   const [menuOpenKey, setMenuOpenKey] = useState(null);
   const location = useLocation();
   const navigate = useNavigate();
   const menuOpen = menuOpenKey === location.key;
+  const menuId = useId();
+  const panelRef = useRef(null);
+  const triggerRef = useRef(null);
+
+  const closeMenu = useCallback(() => {
+    setMenuOpenKey(null);
+    if (triggerRef.current?.isConnected) {
+      triggerRef.current.focus();
+    }
+  }, []);
 
   useEffect(() => {
     if (!menuOpen) {
       return undefined;
     }
 
+    const panel = panelRef.current;
+    const focusables = panel
+      ? Array.from(panel.querySelectorAll(FOCUSABLE_SELECTOR)).filter(
+          (element) => element.getClientRects().length > 0
+        )
+      : [];
+    focusables[0]?.focus();
+
     function handleKeyDown(event) {
       if (event.key === 'Escape') {
-        setMenuOpenKey(null);
+        event.preventDefault();
+        closeMenu();
       }
     }
 
+    function handlePointerDown(event) {
+      const target = event.target;
+      if (panel?.contains(target) || triggerRef.current?.contains(target)) {
+        return;
+      }
+      setMenuOpenKey(null);
+    }
+
     document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [menuOpen]);
+    document.addEventListener('pointerdown', handlePointerDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('pointerdown', handlePointerDown);
+    };
+  }, [menuOpen, closeMenu]);
 
   function handleSectionClick(event, id) {
     event.preventDefault();
@@ -76,7 +110,7 @@ export default function PublicHeader() {
         <>
           <Link
             to="/login"
-            className="rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+            className="rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
             Sign in
           </Link>
@@ -93,7 +127,7 @@ export default function PublicHeader() {
       <div className="relative mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
         <Link
           to="/"
-          className="flex items-center gap-2.5 rounded-md focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+          className="flex items-center gap-2.5 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           aria-label="IncidentFlow home"
         >
           <PulseMark className="size-8" />
@@ -108,14 +142,14 @@ export default function PublicHeader() {
               key={section.id}
               href={`/#${section.id}`}
               onClick={(event) => handleSectionClick(event, section.id)}
-              className="rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+              className="rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
               {section.label}
             </a>
           ))}
           <Link
             to="/status"
-            className="rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+            className="rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
             System status
           </Link>
@@ -129,12 +163,14 @@ export default function PublicHeader() {
         <div className="flex items-center gap-1 md:hidden">
           <ThemeToggle />
           <Button
+            ref={triggerRef}
             type="button"
             variant="ghost"
             size="icon"
+            className="size-11"
             aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={menuOpen}
-            aria-controls="mobile-public-nav"
+            aria-controls={menuId}
             onClick={() => setMenuOpenKey(menuOpen ? null : location.key)}
           >
             {menuOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
@@ -143,8 +179,9 @@ export default function PublicHeader() {
 
         {menuOpen ? (
           <div
-            id="mobile-public-nav"
-            className="absolute inset-x-0 top-full border-b border-border bg-background px-4 py-4 shadow-lg md:hidden"
+            ref={panelRef}
+            id={menuId}
+            className="menu-enter absolute inset-x-0 top-full border-b border-border bg-background px-4 py-4 shadow-lg md:hidden"
           >
             <nav aria-label="Mobile primary" className="flex flex-col gap-1">
               {NAV_SECTIONS.map((section) => (
@@ -152,7 +189,7 @@ export default function PublicHeader() {
                   key={section.id}
                   href={`/#${section.id}`}
                   onClick={(event) => handleSectionClick(event, section.id)}
-                  className="rounded-lg px-3 py-2 text-sm text-foreground transition-colors hover:bg-accent"
+                  className="flex min-h-11 items-center rounded-lg px-3 py-2 text-sm text-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                   {section.label}
                 </a>
@@ -160,7 +197,7 @@ export default function PublicHeader() {
               <Link
                 to="/status"
                 onClick={() => setMenuOpenKey(null)}
-                className="rounded-lg px-3 py-2 text-sm text-foreground transition-colors hover:bg-accent"
+                className="flex min-h-11 items-center rounded-lg px-3 py-2 text-sm text-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               >
                 System status
               </Link>

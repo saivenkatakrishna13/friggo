@@ -54,7 +54,7 @@ function Wordmark({ compact = false }) {
 
 function navigationClass({ isActive }, collapsed = false) {
   return cn(
-    'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none',
+    'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
     collapsed && 'justify-center px-2',
     isActive
       ? 'bg-accent text-foreground'
@@ -198,7 +198,7 @@ export default function WorkspaceLayout() {
         >
           <Link
             to="/dashboard"
-            className="rounded-md focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+            className="rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             aria-label="IncidentFlow dashboard"
           >
             <Wordmark compact={collapsed} />
@@ -240,7 +240,7 @@ export default function WorkspaceLayout() {
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             className={cn(
-              'flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none',
+              'flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
               collapsed && 'justify-center px-2'
             )}
           >
@@ -274,7 +274,7 @@ export default function WorkspaceLayout() {
             </Button>
             <Link
               to="/dashboard"
-              className="rounded-md focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none md:hidden"
+              className="rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:hidden"
               aria-label="IncidentFlow dashboard"
             >
               <span className="text-sm font-semibold tracking-tight">
@@ -300,7 +300,7 @@ export default function WorkspaceLayout() {
                 aria-haspopup="menu"
                 aria-label="Current user menu"
                 onClick={() => setUserMenuOpenKey(userMenuOpen ? null : location.key)}
-                className="flex cursor-pointer items-center gap-2 rounded-lg border border-transparent p-1 pr-1.5 transition-colors hover:border-border hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+                className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-transparent p-1 pr-1.5 transition-colors hover:border-border hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:min-h-0"
               >
                 <span className="flex size-7 items-center justify-center rounded-full bg-accent text-[11px] font-semibold text-accent-foreground">
                   {initials}
@@ -321,7 +321,7 @@ export default function WorkspaceLayout() {
                 <div
                   role="menu"
                   aria-label="Account menu"
-                  className="absolute top-full right-0 z-50 mt-2 w-64 rounded-xl border border-border bg-popover p-2 shadow-lg"
+                  className="menu-enter absolute top-full right-0 z-50 mt-2 w-64 rounded-xl border border-border bg-popover p-2 shadow-lg"
                 >
                   <div className="border-b border-border px-2.5 py-2">
                     <p className="truncate text-sm font-semibold">{user?.name ?? 'Account'}</p>
@@ -336,7 +336,7 @@ export default function WorkspaceLayout() {
                     type="button"
                     role="menuitem"
                     onClick={handleLogout}
-                    className="mt-1.5 flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+                    className="mt-1.5 flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                   >
                     <LogOut className="size-4 text-muted-foreground" aria-hidden="true" />
                     Sign out
@@ -348,7 +348,9 @@ export default function WorkspaceLayout() {
         </header>
 
         <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-5 sm:px-6 sm:py-6">
-          <Outlet />
+          <div key={location.pathname} className="page-enter">
+            <Outlet />
+          </div>
         </main>
       </div>
 
@@ -367,12 +369,12 @@ export default function WorkspaceLayout() {
             aria-label="Close navigation"
             onClick={() => setMobileOpenKey(null)}
           />
-          <aside className="relative flex h-full w-[min(18rem,85vw)] flex-col border-r border-border bg-surface shadow-xl">
+          <aside className="drawer-enter relative flex h-full w-[min(18rem,85vw)] flex-col border-r border-border bg-surface shadow-xl">
             <div className="flex h-14 items-center justify-between gap-2 border-b border-border px-4">
               <Link
                 to="/dashboard"
                 onClick={() => setMobileOpenKey(null)}
-                className="rounded-md focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+                className="rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               >
                 <Wordmark />
               </Link>
@@ -381,15 +383,19 @@ export default function WorkspaceLayout() {
                 type="button"
                 onClick={() => setMobileOpenKey(null)}
                 aria-label="Close navigation"
-                className="flex size-8 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+                className="flex size-10 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               >
                 <X className="size-4" aria-hidden="true" />
               </button>
             </div>
 
             <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
-              <Button asChild size="sm" className="w-full justify-start">
-                <Link to="/incidents/new" state={{ from: newIncidentFrom }}>
+              <Button asChild size="sm" className="h-11 w-full justify-start">
+                <Link
+                  to="/incidents/new"
+                  state={{ from: newIncidentFrom }}
+                  onClick={() => setMobileOpenKey(null)}
+                >
                   <Plus aria-hidden="true" />
                   New incident
                 </Link>
@@ -401,7 +407,7 @@ export default function WorkspaceLayout() {
                     to={to}
                     end={end}
                     onClick={() => setMobileOpenKey(null)}
-                    className={(state) => navigationClass(state)}
+                    className={(state) => cn(navigationClass(state), 'min-h-11')}
                   >
                     <Icon className="size-4 shrink-0" aria-hidden="true" />
                     <span>{label}</span>

@@ -10,7 +10,7 @@ export default function AuthLayout() {
         <div className="mx-auto flex h-16 w-full max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
           <Link
             to="/"
-            className="flex items-center gap-2.5 rounded-md focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+            className="flex items-center gap-2.5 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
             <PulseMark className="size-8" />
             <span className="text-base font-semibold tracking-tight">
@@ -40,7 +40,7 @@ export default function AuthLayout() {
           <span>IncidentFlow · Incident reporting and resolution</span>
           <Link
             to="/"
-            className="inline-flex items-center gap-1.5 rounded-md hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+            className="inline-flex items-center gap-1.5 rounded-md hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
             <ArrowLeft className="size-3.5" aria-hidden="true" />
             Back to home
