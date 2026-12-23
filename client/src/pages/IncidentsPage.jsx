@@ -429,7 +429,7 @@ export default function IncidentsPage() {
                   id="incident-page-size"
                   value={String(listState.limit)}
                   onChange={(event) => handleLimitChange(event.target.value)}
-                  className="h-8 w-[76px] text-xs"
+                  className="h-11 w-[76px] text-xs sm:h-8"
                 >
                   {LIST_PAGE_LIMITS.map((limit) => (
                     <option key={limit} value={limit}>
