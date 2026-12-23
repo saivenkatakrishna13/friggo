@@ -1,11 +1,30 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="IncidentFlow - Cloud Incident Management System" />
+    <meta
+      name="description"
+      content="IncidentFlow - incident reporting, ownership and resolution for engineering teams."
+    />
+    <meta name="theme-color" content="#08090D" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>IncidentFlow | Cloud Incident Management System</title>
+    <title>IncidentFlow | Resolve incidents. Restore confidence.</title>
+    <script>
+      (function () {
+        try {
+          var storedTheme = window.localStorage.getItem('incidentflow.theme');
+          var root = document.documentElement;
+          if (storedTheme === 'light') {
+            root.classList.remove('dark');
+          } else {
+            root.classList.add('dark');
+          }
+        } catch (_error) {
+          document.documentElement.classList.add('dark');
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/card';
 import StatusItem from '@/components/common/StatusItem';
 import { useHealthStatus } from '@/hooks/useHealthStatus';
+import { usePageTitle } from '@/hooks/usePageTitle';
 import { cn } from '@/lib/utils';
 import { formatTimestamp, formatUptime } from '@/utils/format';
 
@@ -35,16 +36,16 @@ const PAGE_STATE = {
 
 const BANNER_STYLES = {
   [PAGE_STATE.HEALTHY]: {
-    container: 'border-emerald-200 bg-emerald-50 text-emerald-900',
-    icon: 'text-emerald-600',
+    container: 'border-[var(--success-border)] bg-[var(--success-surface)] text-foreground',
+    icon: 'text-[var(--success)]',
   },
   [PAGE_STATE.DATABASE_UNAVAILABLE]: {
-    container: 'border-red-200 bg-red-50 text-red-900',
-    icon: 'text-red-600',
+    container: 'border-[var(--danger-border)] bg-[var(--danger-surface)] text-foreground',
+    icon: 'text-[var(--danger)]',
   },
   [PAGE_STATE.API_UNAVAILABLE]: {
-    container: 'border-red-200 bg-red-50 text-red-900',
-    icon: 'text-red-600',
+    container: 'border-[var(--danger-border)] bg-[var(--danger-surface)] text-foreground',
+    icon: 'text-[var(--danger)]',
   },
 };
 
@@ -70,11 +71,11 @@ function SystemStatusBanner({ pageState, errorMessage }) {
   if (pageState === PAGE_STATE.LOADING) {
     return (
       <div
-        className="flex items-start gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4 text-slate-700"
+        className="flex items-start gap-3 rounded-lg border border-border bg-surface-2 p-4 text-foreground"
         role="status"
       >
         <Loader2
-          className="mt-0.5 size-5 shrink-0 animate-spin text-slate-500"
+          className="mt-0.5 size-5 shrink-0 animate-spin text-muted-foreground"
           aria-hidden="true"
         />
         <div>
@@ -119,13 +120,14 @@ function SystemStatusBanner({ pageState, errorMessage }) {
       <Icon className={cn('mt-0.5 size-5 shrink-0', styles.icon)} aria-hidden="true" />
       <div>
         <p className="text-sm font-semibold">{title}</p>
-        <p className="mt-0.5 text-sm opacity-90">{description}</p>
+        <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>
       </div>
     </div>
   );
 }
 
 export default function SystemStatusPage() {
+  usePageTitle('System status');
   const { data, error, isPending, isFetching, refetch, dataUpdatedAt, errorUpdatedAt } =
     useHealthStatus();
 
@@ -141,9 +143,10 @@ export default function SystemStatusPage() {
   const lastCheckedAt = Math.max(dataUpdatedAt || 0, errorUpdatedAt || 0);
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">System Status</h1>
+        <p className="section-label">Live health</p>
+        <h1 className="text-2xl font-semibold tracking-tight">System Status</h1>
         <p className="text-sm text-muted-foreground">
           Live health of the IncidentFlow API and database.
         </p>
@@ -151,12 +154,12 @@ export default function SystemStatusPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-slate-900">
+          <CardTitle className="flex items-center gap-2">
             <Server className="size-4 text-primary" aria-hidden="true" />
             Service health
           </CardTitle>
           <CardDescription>
-            Data comes from <code className="text-xs">GET /api/v1/health</code>.
+            Data comes from <code className="font-mono text-xs">GET /api/v1/health</code>.
           </CardDescription>
           <CardAction>
             <Button
