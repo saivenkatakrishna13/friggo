@@ -3,20 +3,20 @@ import { cn } from '@/lib/utils';
 
 const TONE_STYLES = {
   success: {
-    icon: 'bg-emerald-50 text-emerald-600',
-    value: 'text-emerald-700',
+    icon: 'bg-[var(--success-surface)] text-[var(--success)]',
+    value: 'text-foreground',
   },
   danger: {
-    icon: 'bg-red-50 text-red-600',
-    value: 'text-red-700',
+    icon: 'bg-[var(--danger-surface)] text-[var(--danger)]',
+    value: 'text-foreground',
   },
   warning: {
-    icon: 'bg-amber-50 text-amber-600',
-    value: 'text-amber-700',
+    icon: 'bg-[var(--warning-surface)] text-[var(--warning)]',
+    value: 'text-foreground',
   },
   neutral: {
-    icon: 'bg-slate-100 text-slate-500',
-    value: 'text-slate-700',
+    icon: 'bg-muted text-muted-foreground',
+    value: 'text-foreground',
   },
 };
 
@@ -27,7 +27,7 @@ export default function StatusItem({ icon: Icon, label, value, description, tone
   const styles = TONE_STYLES[tone] || TONE_STYLES.neutral;
 
   return (
-    <Card className="gap-3 py-4 shadow-xs">
+    <Card className="gap-3 py-4 shadow-none">
       <CardContent className="px-4">
         <div className="flex items-center justify-between gap-2">
           <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
