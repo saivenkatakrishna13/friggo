@@ -76,3 +76,28 @@ export const INCIDENT_VALIDATION_LIMITS = Object.freeze({
 });
 
 export const INCIDENT_NUMBER_PATTERN = /^INC-\d{4,}$/;
+
+export const INCIDENT_STATUS_LABELS = Object.freeze({
+  [INCIDENT_STATUSES.REPORTED]: 'Reported',
+  [INCIDENT_STATUSES.INVESTIGATING]: 'Investigating',
+  [INCIDENT_STATUSES.MONITORING]: 'Monitoring',
+  [INCIDENT_STATUSES.RESOLVED]: 'Resolved',
+});
+
+// Status transitions allowed through the status endpoint. Resolution and
+// reopening have dedicated endpoints with their own rules.
+export const INCIDENT_STATUS_TRANSITIONS = Object.freeze({
+  [INCIDENT_STATUSES.REPORTED]: Object.freeze([INCIDENT_STATUSES.INVESTIGATING]),
+  [INCIDENT_STATUSES.INVESTIGATING]: Object.freeze([INCIDENT_STATUSES.MONITORING]),
+  [INCIDENT_STATUSES.MONITORING]: Object.freeze([INCIDENT_STATUSES.INVESTIGATING]),
+  [INCIDENT_STATUSES.RESOLVED]: Object.freeze([]),
+});
+
+export const INCIDENT_PAGINATION = Object.freeze({
+  DEFAULT_PAGE: 1,
+  DEFAULT_LIST_LIMIT: 10,
+  DEFAULT_ACTIVITY_LIMIT: 20,
+  MAX_LIMIT: 100,
+});
+
+export const INCIDENT_REOPEN_REASON_MAX_LENGTH = 500;

@@ -5,6 +5,8 @@ import morgan from 'morgan';
 import config from './config/env.js';
 import healthRoutes from './routes/health.routes.js';
 import authRoutes from './routes/auth.routes.js';
+import incidentRoutes from './routes/incident.routes.js';
+import userRoutes from './routes/user.routes.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { notFound } from './middleware/notFound.js';
 
@@ -34,6 +36,8 @@ app.use(express.urlencoded({ extended: true, limit: URL_ENCODED_BODY_LIMIT }));
 
 app.use(`${API_PREFIX}/health`, healthRoutes);
 app.use(`${API_PREFIX}/auth`, authRoutes);
+app.use(`${API_PREFIX}/incidents`, incidentRoutes);
+app.use(`${API_PREFIX}/users`, userRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
