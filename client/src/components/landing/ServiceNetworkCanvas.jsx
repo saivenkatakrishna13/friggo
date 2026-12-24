@@ -46,26 +46,48 @@ const OUTER_LINKS = [
   [9, 1],
 ];
 
-const STAGE_SPEED = {
-  reported: 0.65,
-  investigating: 1.2,
-  monitoring: 0.95,
-  resolved: 0.6,
-};
-
-// Restrained depth change per stage. The camera does not move far.
-const STAGE_CAMERA_Z = {
-  reported: 8.6,
-  investigating: 8.35,
-  monitoring: 8.5,
-  resolved: 8.75,
-};
-
-const STAGE_PULSE = {
-  reported: { rate: 2.1, amplitude: 0.06 },
-  investigating: { rate: 1.7, amplitude: 0.05 },
-  monitoring: { rate: 2.6, amplitude: 0.08 },
-  resolved: { rate: 3.2, amplitude: 0.1 },
+// Per-stage visual language. The camera stays close to the same distance.
+const STAGE_VISUALS = {
+  reported: {
+    speed: 0.65,
+    cameraZ: 8.6,
+    pulseRate: 2.1,
+    pulseAmp: 0.06,
+    incidentRole: 'amber',
+    incidentPathOpacity: 0.62,
+    normalPathOpacity: 0.27,
+    signalScale: 1,
+  },
+  investigating: {
+    speed: 1.2,
+    cameraZ: 8.35,
+    pulseRate: 1.7,
+    pulseAmp: 0.05,
+    incidentRole: 'violet',
+    incidentPathOpacity: 0.82,
+    normalPathOpacity: 0.46,
+    signalScale: 1.1,
+  },
+  monitoring: {
+    speed: 0.95,
+    cameraZ: 8.5,
+    pulseRate: 1.5,
+    pulseAmp: 0.05,
+    incidentRole: 'node',
+    incidentPathOpacity: 0.64,
+    normalPathOpacity: 0.36,
+    signalScale: 1,
+  },
+  resolved: {
+    speed: 0.6,
+    cameraZ: 8.75,
+    pulseRate: 1.25,
+    pulseAmp: 0.09,
+    incidentRole: 'green',
+    incidentPathOpacity: 0.56,
+    normalPathOpacity: 0.3,
+    signalScale: 0.95,
+  },
 };
 
 const PALETTE = {
@@ -76,6 +98,7 @@ const PALETTE = {
     path: 0x56c9ff,
     signal: 0xb8ecff,
     amber: 0xf5bd62,
+    violet: 0xa59bff,
     green: 0x58dda5,
   },
   light: {
@@ -85,6 +108,7 @@ const PALETTE = {
     path: 0x007fa8,
     signal: 0x005e80,
     amber: 0xb97800,
+    violet: 0x4936d6,
     green: 0x087a50,
   },
 };
@@ -108,8 +132,8 @@ const LIGHTING = {
   },
 };
 
-function isRecoveryStage(stage) {
-  return stage === 'monitoring' || stage === 'resolved';
+function damp(current, target, delta, rate) {
+  return current + (target - current) * (1 - Math.exp(-delta * rate));
 }
 
 function createOuterCurve(startVector, endVector) {
@@ -119,12 +143,19 @@ function createOuterCurve(startVector, endVector) {
   return new QuadraticBezierCurve3(startVector, control, endVector);
 }
 
-function targetColor(role, palette, recovery) {
-  if (role === 'incident' || role === 'incidentPath' || role === 'incidentSignal') {
-    return recovery ? palette.green : palette.amber;
-  }
-  if (role === 'incidentRing') {
-    return recovery ? palette.green : palette.amber;
+function incidentColorFor(stage, palette) {
+  const role = (STAGE_VISUALS[stage] ?? STAGE_VISUALS.reported).incidentRole;
+  return palette[role] ?? palette.amber;
+}
+
+function targetColor(role, palette, stage) {
+  if (
+    role === 'incident' ||
+    role === 'incidentPath' ||
+    role === 'incidentSignal' ||
+    role === 'incidentRing'
+  ) {
+    return incidentColorFor(stage, palette);
   }
   return null;
 }
@@ -155,6 +186,7 @@ export default function ServiceNetworkCanvas({ stage, theme, onError }) {
     let lastFrameTime = null;
     let elapsed = 0;
     let signalTime = 0;
+    let pulsePhase = 0;
     let isVisible = true;
     let reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const pointerTarget = { x: 0, y: 0 };
@@ -162,14 +194,21 @@ export default function ServiceNetworkCanvas({ stage, theme, onError }) {
     const signals = [];
     const nodes = [];
     const interactiveNodes = [];
+    const pathMaterials = [];
     const pointerNdc = new Vector2(0, 0);
     const raycaster = new Raycaster();
     let pointerActive = false;
-    let hoveredNode = null;
+    let hoveredIndex = null;
 
     const materials = {};
     const colorTargets = {};
-    let cameraTargetZ = STAGE_CAMERA_Z.reported;
+    let cameraTargetZ = STAGE_VISUALS.reported.cameraZ;
+    let targetSpeed = STAGE_VISUALS.reported.speed;
+    let targetPulseRate = STAGE_VISUALS.reported.pulseRate;
+    let targetPulseAmp = STAGE_VISUALS.reported.pulseAmp;
+    let targetIncidentPathOpacity = STAGE_VISUALS.reported.incidentPathOpacity;
+    let targetNormalPathOpacity = STAGE_VISUALS.reported.normalPathOpacity;
+    let targetSignalScale = STAGE_VISUALS.reported.signalScale;
 
     function paletteFor(themeName) {
       return PALETTE[themeName] ?? PALETTE.dark;
@@ -178,18 +217,27 @@ export default function ServiceNetworkCanvas({ stage, theme, onError }) {
     function setTargets() {
       const current = visualStateRef.current;
       const palette = paletteFor(current.theme);
-      const recovery = isRecoveryStage(current.stage);
+      const stageIndex = STAGE_VISUALS[current.stage] ? current.stage : 'reported';
+      const visual = STAGE_VISUALS[stageIndex];
+      const incidentColor = incidentColorFor(stageIndex, palette);
 
       colorTargets.core.setHex(palette.core);
       colorTargets.coreEdge.setHex(palette.coreEdge);
       colorTargets.node.setHex(palette.node);
       colorTargets.normalPath.setHex(palette.path);
       colorTargets.signal.setHex(palette.signal);
-      colorTargets.incident.setHex(targetColor('incident', palette, recovery));
-      colorTargets.incidentPath.setHex(targetColor('incidentPath', palette, recovery));
-      colorTargets.incidentSignal.setHex(targetColor('incidentSignal', palette, recovery));
-      colorTargets.incidentRing.setHex(targetColor('incidentRing', palette, recovery));
-      cameraTargetZ = STAGE_CAMERA_Z[current.stage] ?? STAGE_CAMERA_Z.reported;
+      colorTargets.incident.setHex(targetColor('incident', palette, stageIndex));
+      colorTargets.incidentPath.setHex(targetColor('incidentPath', palette, stageIndex));
+      colorTargets.incidentSignal.setHex(targetColor('incidentSignal', palette, stageIndex));
+      colorTargets.incidentRing.setHex(targetColor('incidentRing', palette, stageIndex));
+      colorTargets.incident.setHex(incidentColor);
+      cameraTargetZ = visual.cameraZ;
+      targetSpeed = visual.speed;
+      targetPulseRate = visual.pulseRate;
+      targetPulseAmp = visual.pulseAmp;
+      targetIncidentPathOpacity = visual.incidentPathOpacity;
+      targetNormalPathOpacity = visual.normalPathOpacity;
+      targetSignalScale = visual.signalScale;
     }
 
     let lights = null;
@@ -213,15 +261,19 @@ export default function ServiceNetworkCanvas({ stage, theme, onError }) {
       materials.coreEdge?.color.copy(colorTargets.coreEdge);
       materials.node?.color.copy(colorTargets.node);
       materials.node?.emissive.copy(colorTargets.node);
-      materials.normalPath?.color.copy(colorTargets.normalPath);
       materials.signal?.color.copy(colorTargets.signal);
       materials.incident?.color.copy(colorTargets.incident);
       materials.incident?.emissive.copy(colorTargets.incident);
-      materials.incidentPath?.color.copy(colorTargets.incidentPath);
       materials.incidentSignal?.color.copy(colorTargets.incidentSignal);
       materials.incidentRing?.color.copy(colorTargets.incidentRing);
       materials.shell?.color.copy(colorTargets.node);
+      materials.innerShell?.color.copy(colorTargets.node);
       materials.orbit?.color.copy(colorTargets.node);
+      materials.hoverRing?.color.copy(colorTargets.signal);
+      pathMaterials.forEach(({ material, incident }) => {
+        material.color.copy(incident ? colorTargets.incidentPath : colorTargets.normalPath);
+        material.opacity = incident ? targetIncidentPathOpacity : targetNormalPathOpacity;
+      });
     }
 
     function lerpColors(mix) {
@@ -230,15 +282,29 @@ export default function ServiceNetworkCanvas({ stage, theme, onError }) {
       materials.coreEdge?.color.lerp(colorTargets.coreEdge, mix);
       materials.node?.color.lerp(colorTargets.node, mix);
       materials.node?.emissive.lerp(colorTargets.node, mix);
-      materials.normalPath?.color.lerp(colorTargets.normalPath, mix);
       materials.signal?.color.lerp(colorTargets.signal, mix);
       materials.incident?.color.lerp(colorTargets.incident, mix);
       materials.incident?.emissive.lerp(colorTargets.incident, mix);
-      materials.incidentPath?.color.lerp(colorTargets.incidentPath, mix);
       materials.incidentSignal?.color.lerp(colorTargets.incidentSignal, mix);
       materials.incidentRing?.color.lerp(colorTargets.incidentRing, mix);
       materials.shell?.color.lerp(colorTargets.node, mix);
+      materials.innerShell?.color.lerp(colorTargets.node, mix);
       materials.orbit?.color.lerp(colorTargets.node, mix);
+      materials.hoverRing?.color.lerp(colorTargets.signal, mix);
+    }
+
+    function updatePaths(delta, mix, hoverIndex) {
+      pathMaterials.forEach(({ material, incident, nodes: curveNodes }) => {
+        const colorTarget = incident ? colorTargets.incidentPath : colorTargets.normalPath;
+        material.color.lerp(colorTarget, mix);
+        const connected = hoverIndex !== null && curveNodes.includes(hoverIndex);
+        let opacityTarget = incident ? targetIncidentPathOpacity : targetNormalPathOpacity;
+        if (connected) {
+          opacityTarget = Math.min(1, opacityTarget + 0.5);
+          material.color.lerp(colorTargets.signal, 1 - Math.exp(-delta * 8));
+        }
+        material.opacity = damp(material.opacity, opacityTarget, delta, 7);
+      });
     }
 
     function updateVisuals() {
@@ -277,7 +343,7 @@ export default function ServiceNetworkCanvas({ stage, theme, onError }) {
 
     const scene = new Scene();
     const camera = new PerspectiveCamera(38, 1, 0.1, 40);
-    camera.position.set(0, 0.15, STAGE_CAMERA_Z.reported);
+    camera.position.set(0, 0.15, STAGE_VISUALS.reported.cameraZ);
     camera.lookAt(0, 0, 0);
 
     const networkGroup = new Group();
@@ -310,7 +376,7 @@ export default function ServiceNetworkCanvas({ stage, theme, onError }) {
       incidentRing: new Color(0xf5bd62),
     });
 
-    // Faceted core
+    // Faceted core with layered wireframe geometry.
     materials.core = new MeshStandardMaterial({
       color: colorTargets.core,
       roughness: 0.32,
@@ -331,7 +397,17 @@ export default function ServiceNetworkCanvas({ stage, theme, onError }) {
     const coreEdges = new LineSegments(new EdgesGeometry(coreGeometry, 1), materials.coreEdge);
     core.add(coreEdges);
 
-    // Thin outer shell and orbit add depth without extra textures or models.
+    materials.innerShell = new MeshBasicMaterial({
+      color: colorTargets.node,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.1,
+      depthWrite: false,
+    });
+    const innerShell = new Mesh(new IcosahedronGeometry(1.34, 0), materials.innerShell);
+    innerShell.rotation.set(-0.25, 0.8, 0.2);
+    networkGroup.add(innerShell);
+
     materials.shell = new MeshBasicMaterial({
       color: colorTargets.node,
       wireframe: true,
@@ -352,6 +428,10 @@ export default function ServiceNetworkCanvas({ stage, theme, onError }) {
     const orbit = new Mesh(new TorusGeometry(2.08, 0.006, 4, 72), materials.orbit);
     orbit.rotation.set(1.15, 0.35, 0.2);
     networkGroup.add(orbit);
+
+    const orbitTwo = new Mesh(new TorusGeometry(2.36, 0.004, 4, 72), materials.orbit);
+    orbitTwo.rotation.set(-0.95, 0.55, 0.35);
+    networkGroup.add(orbitTwo);
 
     const nodeGeometry = new IcosahedronGeometry(0.22, 0);
     materials.node = new MeshStandardMaterial({
@@ -384,9 +464,19 @@ export default function ServiceNetworkCanvas({ stage, theme, onError }) {
       mesh.position.copy(position);
       mesh.rotation.set(index * 0.7, index * 0.4, index * 0.2);
       networkGroup.add(mesh);
-      interactiveNodes.push({ mesh, hoverScale: 1 });
+      interactiveNodes.push({
+        mesh,
+        hoverScale: 1,
+        nodeIndex: index,
+        basePosition: position.clone(),
+      });
       if (!isIncident) {
-        nodes.push({ mesh, baseY: mesh.rotation.y, offset: index * 0.6 });
+        nodes.push({
+          mesh,
+          baseY: mesh.rotation.y,
+          offset: index * 0.6,
+          basePosition: position.clone(),
+        });
       }
     });
 
@@ -400,22 +490,34 @@ export default function ServiceNetworkCanvas({ stage, theme, onError }) {
     incidentRing.position.copy(incidentNode);
     networkGroup.add(incidentRing);
 
-    // Thin lit paths and curved outer links
-    materials.normalPath = new MeshBasicMaterial({
-      color: colorTargets.normalPath,
+    materials.hoverRing = new MeshBasicMaterial({
+      color: colorTargets.signal,
       transparent: true,
-      opacity: 0.32,
+      opacity: 0,
       depthWrite: false,
     });
-    materials.incidentPath = new MeshBasicMaterial({
-      color: colorTargets.incidentPath,
-      transparent: true,
-      opacity: 0.55,
-      depthWrite: false,
-    });
+    const hoverRing = new Mesh(new TorusGeometry(0.44, 0.01, 6, 40), materials.hoverRing);
+    hoverRing.visible = false;
+    networkGroup.add(hoverRing);
 
+    // Thin lit paths and curved outer links. Each path has its own material so
+    // hovered connections can illuminate without touching the shared scene.
     const curves = [];
     const coreVector = new Vector3(0, 0, 0);
+
+    function addPath(curve, incident, radius, segments, curveNodes) {
+      const material = new MeshBasicMaterial({
+        color: incident ? colorTargets.incidentPath : colorTargets.normalPath,
+        transparent: true,
+        opacity: incident
+          ? STAGE_VISUALS.reported.incidentPathOpacity
+          : STAGE_VISUALS.reported.normalPathOpacity,
+        depthWrite: false,
+      });
+      const tube = new Mesh(new TubeGeometry(curve, segments, radius, 5, false), material);
+      networkGroup.add(tube);
+      pathMaterials.push({ material, incident, nodes: curveNodes });
+    }
 
     nodeVectors.forEach((end, index) => {
       const isIncident = index === 0;
@@ -424,24 +526,26 @@ export default function ServiceNetworkCanvas({ stage, theme, onError }) {
       control.z += 0.2;
       const curve = new QuadraticBezierCurve3(coreVector, control, end);
       curves.push({ curve, incident: isIncident });
-
-      const tube = new Mesh(
-        new TubeGeometry(curve, 22, isIncident ? 0.014 : 0.01, 5, false),
-        isIncident ? materials.incidentPath : materials.normalPath
-      );
-      networkGroup.add(tube);
+      addPath(curve, isIncident, isIncident ? 0.016 : 0.01, 22, [index]);
     });
 
     OUTER_LINKS.forEach(([startIndex, endIndex]) => {
       const curve = createOuterCurve(nodeVectors[startIndex], nodeVectors[endIndex]);
       curves.push({ curve, incident: false });
-      const tube = new Mesh(new TubeGeometry(curve, 20, 0.008, 4, false), materials.normalPath);
-      networkGroup.add(tube);
+      addPath(curve, false, 0.008, 20, [startIndex, endIndex]);
     });
 
-    // Traveling signals along the paths
-    materials.signal = new MeshBasicMaterial({ color: colorTargets.signal });
-    materials.incidentSignal = new MeshBasicMaterial({ color: colorTargets.incidentSignal });
+    // Traveling data packets along the paths.
+    materials.signal = new MeshBasicMaterial({
+      color: colorTargets.signal,
+      transparent: true,
+      opacity: 0.95,
+    });
+    materials.incidentSignal = new MeshBasicMaterial({
+      color: colorTargets.incidentSignal,
+      transparent: true,
+      opacity: 0.95,
+    });
     const signalGeometry = new SphereGeometry(0.052, 8, 8);
 
     curves.forEach((curveInfo, index) => {
@@ -456,6 +560,7 @@ export default function ServiceNetworkCanvas({ stage, theme, onError }) {
         curve: curveInfo.curve,
         offset: (index * 0.37 + 0.12) % 1,
         speed: 0.7 + (index % 5) * 0.12,
+        pulseOffset: index * 1.7,
       });
     });
 
@@ -504,53 +609,82 @@ export default function ServiceNetworkCanvas({ stage, theme, onError }) {
       lastFrameTime = timeMs;
       elapsed += delta;
 
-      const currentStage = visualStateRef.current.stage;
-      const speedScale = STAGE_SPEED[currentStage] ?? 1;
-
-      // Changing stage changes velocity without jumping to a different point on the path.
-      signalTime += delta * speedScale;
+      // Changing stage changes velocity and pulse rate without a sudden jump.
+      signalTime += delta * targetSpeed;
       signals.forEach((signal) => {
         const progress = (signalTime * 0.1 * signal.speed + signal.offset) % 1;
         signal.mesh.position.copy(signal.curve.getPoint(progress));
+        const packetPulse = 0.82 + 0.3 * (0.5 + 0.5 * Math.sin(elapsed * 2.2 + signal.pulseOffset));
+        signal.mesh.scale.setScalar(targetSignalScale * packetPulse);
       });
 
-      const pulseConfig = STAGE_PULSE[currentStage] ?? STAGE_PULSE.reported;
-      const pulse = 1 + Math.sin(elapsed * pulseConfig.rate) * pulseConfig.amplitude;
+      pulsePhase += delta * targetPulseRate;
+      const pulse = 1 + Math.sin(pulsePhase) * targetPulseAmp;
       incidentRing.scale.setScalar(pulse);
 
       nodes.forEach((node) => {
+        node.mesh.position.y = node.basePosition.y + Math.sin(elapsed * 0.45 + node.offset) * 0.045;
         node.mesh.rotation.y = node.baseY + Math.sin(elapsed * 0.22 + node.offset) * 0.18;
       });
 
       // Pointer-based node highlighting. Only the small node set is tested.
-      hoveredNode = null;
+      hoveredIndex = null;
       if (pointerActive) {
         raycaster.setFromCamera(pointerNdc, camera);
         const hits = raycaster.intersectObjects(
           interactiveNodes.map((entry) => entry.mesh),
           false
         );
-        hoveredNode = hits.length > 0 ? hits[0].object : null;
+        if (hits.length > 0) {
+          const hitEntry = interactiveNodes.find((entry) => entry.mesh === hits[0].object);
+          hoveredIndex = hitEntry ? hitEntry.nodeIndex : null;
+        }
       }
+
       interactiveNodes.forEach((entry) => {
-        const targetScale = entry.mesh === hoveredNode ? 1.45 : 1;
-        entry.hoverScale += (targetScale - entry.hoverScale) * (1 - Math.exp(-delta * 9));
+        const targetScale = entry.nodeIndex === hoveredIndex ? 1.36 : 1;
+        entry.hoverScale = damp(entry.hoverScale, targetScale, delta, 9);
         entry.mesh.scale.setScalar(entry.hoverScale);
       });
 
+      const hoverEntry =
+        hoveredIndex !== null
+          ? interactiveNodes.find((entry) => entry.nodeIndex === hoveredIndex)
+          : null;
+      if (hoverEntry) {
+        hoverRing.position.copy(hoverEntry.mesh.position);
+        hoverRing.scale.setScalar(hoveredIndex === 0 ? 1.5 : 1);
+      }
+      const hoverOpacityTarget = hoverEntry ? 0.65 : 0;
+      materials.hoverRing.opacity = damp(
+        materials.hoverRing.opacity,
+        hoverOpacityTarget,
+        delta,
+        10
+      );
+      hoverRing.visible = materials.hoverRing.opacity > 0.01;
+
       shell.rotation.y = 0.5 + Math.sin(elapsed * 0.12) * 0.28;
       shell.rotation.x = 0.3 + Math.cos(elapsed * 0.1) * 0.08;
+      innerShell.rotation.y = 0.8 - elapsed * 0.045;
       orbit.rotation.z = 0.2 + Math.sin(elapsed * 0.14) * 0.22;
+      orbitTwo.rotation.z = 0.35 - Math.sin(elapsed * 0.11) * 0.2;
+      orbitTwo.rotation.y = 0.55 + Math.cos(elapsed * 0.09) * 0.12;
 
-      // Smooth color and depth changes between lifecycle stages.
+      // Smooth color, path illumination and pointer camera parallax.
       const mix = 1 - Math.exp(-delta * 4.2);
       lerpColors(mix);
-      camera.position.z += (cameraTargetZ - camera.position.z) * (1 - Math.exp(-delta * 2.6));
+      updatePaths(delta, mix, hoveredIndex);
 
-      const targetY = baseRotation.y + Math.sin(elapsed * 0.16) * 0.04 + pointerTarget.x * 0.28;
-      const targetX = baseRotation.x + pointerTarget.y * 0.15;
-      networkGroup.rotation.y += (targetY - networkGroup.rotation.y) * 0.045;
-      networkGroup.rotation.x += (targetX - networkGroup.rotation.x) * 0.045;
+      camera.position.x = damp(camera.position.x, pointerTarget.x * 0.42, delta, 3.2);
+      camera.position.y = damp(camera.position.y, 0.15 + pointerTarget.y * 0.24, delta, 3.2);
+      camera.position.z = damp(camera.position.z, cameraTargetZ, delta, 2.6);
+      camera.lookAt(0, 0, 0);
+
+      const targetY = baseRotation.y + Math.sin(elapsed * 0.16) * 0.035 + pointerTarget.x * 0.2;
+      const targetX = baseRotation.x + pointerTarget.y * 0.1;
+      networkGroup.rotation.y = damp(networkGroup.rotation.y, targetY, delta, 4.2);
+      networkGroup.rotation.x = damp(networkGroup.rotation.x, targetX, delta, 4.2);
 
       renderer.render(scene, camera);
       animationFrameId = window.requestAnimationFrame(tick);
@@ -566,12 +700,17 @@ export default function ServiceNetworkCanvas({ stage, theme, onError }) {
       networkGroup.rotation.x = baseRotation.x;
       networkGroup.rotation.y = baseRotation.y;
       incidentRing.scale.setScalar(1);
-      camera.position.z = cameraTargetZ;
+      hoverRing.visible = false;
+      materials.hoverRing.opacity = 0;
+      camera.position.set(0, 0.15, cameraTargetZ);
+      camera.lookAt(0, 0, 0);
       signals.forEach((signal) => {
         signal.mesh.position.copy(signal.curve.getPoint(signal.offset));
+        signal.mesh.scale.setScalar(targetSignalScale);
       });
       nodes.forEach((node) => {
         node.mesh.rotation.y = node.baseY;
+        node.mesh.position.copy(node.basePosition);
       });
       interactiveNodes.forEach((entry) => {
         entry.hoverScale = 1;
@@ -580,6 +719,9 @@ export default function ServiceNetworkCanvas({ stage, theme, onError }) {
     }
 
     function handlePointerMove(event) {
+      if (event.pointerType === 'touch') {
+        return;
+      }
       const rect = container.getBoundingClientRect();
       if (rect.width === 0 || rect.height === 0) {
         return;
@@ -597,7 +739,7 @@ export default function ServiceNetworkCanvas({ stage, theme, onError }) {
       pointerTarget.y = 0;
       pointerNdc.set(0, 0);
       pointerActive = false;
-      hoveredNode = null;
+      hoveredIndex = null;
     }
 
     function handleVisibilityChange() {
@@ -658,6 +800,7 @@ export default function ServiceNetworkCanvas({ stage, theme, onError }) {
     reducedMotionQuery.addEventListener('change', handleReducedMotionChange);
     container.addEventListener('pointermove', handlePointerMove);
     container.addEventListener('pointerleave', handlePointerLeave);
+    container.addEventListener('pointercancel', handlePointerLeave);
 
     setTargets();
     applyLighting();
@@ -703,6 +846,7 @@ export default function ServiceNetworkCanvas({ stage, theme, onError }) {
       reducedMotionQuery.removeEventListener('change', handleReducedMotionChange);
       container.removeEventListener('pointermove', handlePointerMove);
       container.removeEventListener('pointerleave', handlePointerLeave);
+      container.removeEventListener('pointercancel', handlePointerLeave);
 
       const geometries = new Set();
       const disposableMaterials = new Set();

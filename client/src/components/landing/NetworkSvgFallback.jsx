@@ -23,15 +23,15 @@ const OUTER_LINKS = [
   [9, 1],
 ];
 
-function isRecoveryStage(stage) {
-  return stage === 'monitoring' || stage === 'resolved';
-}
+const STAGE_COLORS = {
+  reported: 'var(--network-incident-amber)',
+  investigating: 'var(--primary)',
+  monitoring: 'var(--cyan)',
+  resolved: 'var(--network-incident-green)',
+};
 
 export default function NetworkSvgFallback({ stage, loading = false }) {
-  const recovery = isRecoveryStage(stage);
-  const incidentColor = recovery
-    ? 'var(--network-incident-green)'
-    : 'var(--network-incident-amber)';
+  const incidentColor = STAGE_COLORS[stage] ?? STAGE_COLORS.reported;
   const stageLabel = getStatusLabel(stage);
 
   return (
