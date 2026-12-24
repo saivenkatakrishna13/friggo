@@ -151,7 +151,10 @@ export default function RegisterPage() {
             />
           </div>
           {errors.name ? (
-            <p id="register-name-error" className="mt-1.5 text-xs text-[var(--danger)]">
+            <p
+              id="register-name-error"
+              className="field-error-enter mt-1.5 text-xs text-[var(--danger)]"
+            >
               {errors.name}
             </p>
           ) : null}
@@ -185,7 +188,10 @@ export default function RegisterPage() {
             />
           </div>
           {errors.email ? (
-            <p id="register-email-error" className="mt-1.5 text-xs text-[var(--danger)]">
+            <p
+              id="register-email-error"
+              className="field-error-enter mt-1.5 text-xs text-[var(--danger)]"
+            >
               {errors.email}
             </p>
           ) : null}
@@ -226,7 +232,10 @@ export default function RegisterPage() {
             </p>
           </div>
           {errors.password ? (
-            <p id="register-password-error" className="mt-1.5 text-xs text-[var(--danger)]">
+            <p
+              id="register-password-error"
+              className="field-error-enter mt-1.5 text-xs text-[var(--danger)]"
+            >
               {errors.password}
             </p>
           ) : null}

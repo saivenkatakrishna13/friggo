@@ -1,9 +1,11 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link, Outlet } from 'react-router-dom';
 import { ArrowLeft, History, ShieldCheck, UserRound } from 'lucide-react';
 import { warmUpApi } from '@/api/health';
+import AmbientSpotlight from '@/components/landing/AmbientSpotlight';
 import PulseMark from '@/components/common/PulseMark';
 import ThemeToggle from '@/components/common/ThemeToggle';
+import { usePointerParallax } from '@/hooks/usePointerParallax';
 
 const PANEL_POINTS = [
   {
@@ -32,18 +34,43 @@ function AuthPanelIllustration() {
       aria-label="Illustration of an API service and database connected to an incident record"
     >
       <title>IncidentFlow shared incident record illustration</title>
+
       <g opacity="0.85">
         <path
-          d="M86 96h104M230 96h104"
+          className="auth-flow-path"
+          d="M88 96h60M272 96h60"
+          fill="none"
           stroke="var(--cyan)"
           strokeWidth="1.2"
-          opacity="0.28"
-          className="network-signal-path"
+          opacity="0.3"
         />
-        <path d="M138 72 210 52l72 20-72 20z" fill="var(--primary)" opacity="0.14" />
+        <path
+          className="auth-return-path"
+          d="M364 138C356 176 64 176 56 138"
+          fill="none"
+          stroke="var(--cyan)"
+          strokeWidth="1"
+          strokeDasharray="3 6"
+          opacity="0.28"
+        />
+        <path
+          className="auth-diamond"
+          d="M138 72 210 52l72 20-72 20z"
+          fill="var(--primary)"
+          opacity="0.14"
+        />
       </g>
 
-      <g>
+      <g className="auth-node auth-node-api">
+        <circle
+          className="auth-confirm-ring"
+          cx="56"
+          cy="96"
+          r="46"
+          fill="none"
+          stroke="var(--cyan)"
+          strokeWidth="1.2"
+        />
         <rect
           x="24"
           y="58"
@@ -63,10 +90,10 @@ function AuthPanelIllustration() {
           fill="var(--muted-foreground)"
           opacity="0.4"
         />
-        <circle cx="74" cy="120" r="4" fill="var(--cyan)" />
+        <circle cx="74" cy="120" r="4" fill="var(--cyan)" className="auth-api-dot" />
       </g>
 
-      <g>
+      <g className="auth-node auth-node-db">
         <rect
           x="332"
           y="58"
@@ -77,11 +104,13 @@ function AuthPanelIllustration() {
           stroke="var(--border)"
         />
         <ellipse
+          className="auth-db-glow"
           cx="364"
           cy="82"
           rx="20"
           ry="8"
-          fill="none"
+          fill="var(--cyan)"
+          fillOpacity="0"
           stroke="var(--cyan)"
           strokeWidth="1.6"
         />
@@ -99,10 +128,12 @@ function AuthPanelIllustration() {
           strokeWidth="1.2"
           opacity="0.5"
         />
+        <circle cx="384" cy="120" r="3" fill="var(--cyan)" className="auth-db-dot" />
       </g>
 
-      <g>
+      <g className="auth-record">
         <rect
+          className="auth-record-frame"
           x="148"
           y="46"
           width="124"
@@ -122,13 +153,55 @@ function AuthPanelIllustration() {
           fill="var(--foreground)"
           opacity="0.75"
         />
-        <rect x="162" y="86" width="96" height="7" rx="3.5" fill="var(--muted)" />
-        <rect x="162" y="99" width="72" height="7" rx="3.5" fill="var(--muted)" />
-        <rect x="162" y="118" width="38" height="14" rx="7" fill="var(--success)" opacity="0.18" />
-        <rect x="170" y="123" width="22" height="4" rx="2" fill="var(--success)" opacity="0.9" />
-        <rect x="206" y="118" width="38" height="14" rx="7" fill="var(--warning)" opacity="0.18" />
-        <rect x="214" y="123" width="22" height="4" rx="2" fill="var(--warning)" opacity="0.9" />
-        <circle cx="252" cy="58" r="3.5" fill="var(--cyan)" />
+        <rect
+          className="auth-record-line"
+          x="162"
+          y="86"
+          width="96"
+          height="7"
+          rx="3.5"
+          fill="var(--muted)"
+        />
+        <rect
+          className="auth-record-line auth-record-line-2"
+          x="162"
+          y="99"
+          width="72"
+          height="7"
+          rx="3.5"
+          fill="var(--muted)"
+        />
+        <g className="auth-pill auth-pill-success">
+          <rect
+            x="162"
+            y="118"
+            width="38"
+            height="14"
+            rx="7"
+            fill="var(--success)"
+            opacity="0.18"
+          />
+          <rect x="170" y="123" width="22" height="4" rx="2" fill="var(--success)" opacity="0.9" />
+        </g>
+        <g className="auth-pill auth-pill-warning">
+          <rect
+            x="206"
+            y="118"
+            width="38"
+            height="14"
+            rx="7"
+            fill="var(--warning)"
+            opacity="0.18"
+          />
+          <rect x="214" y="123" width="22" height="4" rx="2" fill="var(--warning)" opacity="0.9" />
+        </g>
+        <circle cx="252" cy="58" r="3.5" fill="var(--cyan)" className="auth-record-dot" />
+      </g>
+
+      <g aria-hidden="true">
+        <circle className="auth-packet auth-packet-1" cx="0" cy="0" r="3" fill="var(--cyan)" />
+        <circle className="auth-packet auth-packet-2" cx="0" cy="0" r="3" fill="var(--primary)" />
+        <circle className="auth-packet auth-packet-3" cx="0" cy="0" r="2.6" fill="var(--cyan)" />
       </g>
 
       <g fill="var(--muted-foreground)" fontSize="9" fontFamily="monospace" opacity="0.8">
@@ -147,6 +220,10 @@ function AuthPanelIllustration() {
 }
 
 export default function AuthLayout() {
+  const panelRef = useRef(null);
+  const illustrationRef = useRef(null);
+  usePointerParallax(panelRef, illustrationRef, { max: 4, maxTilt: 1.1 });
+
   // A free hosted API stops after inactivity. Start it while the visitor types.
   useEffect(() => {
     warmUpApi();
@@ -154,17 +231,21 @@ export default function AuthLayout() {
 
   return (
     <div className="min-h-screen bg-background lg:grid lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)]">
-      <aside className="relative hidden overflow-hidden border-r border-border bg-surface lg:flex lg:flex-col">
+      <aside
+        ref={panelRef}
+        className="relative hidden overflow-hidden border-r border-border bg-surface lg:flex lg:flex-col"
+      >
         <div aria-hidden="true" className="hero-glow pointer-events-none absolute inset-0" />
         <div
           aria-hidden="true"
-          className="auth-panel-grid pointer-events-none absolute inset-0 opacity-70"
+          className="auth-panel-grid pointer-events-none absolute inset-0 opacity-50"
         />
+        <AmbientSpotlight targetRef={panelRef} variant="panel" />
 
         <div className="relative flex min-h-full flex-col p-10 xl:p-12">
           <Link
             to="/"
-            className="inline-flex w-fit items-center gap-2.5 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            className="logo-link inline-flex w-fit items-center gap-2.5 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
             <PulseMark className="size-8" />
             <span className="text-base font-semibold tracking-tight">
@@ -182,7 +263,10 @@ export default function AuthLayout() {
               context your team needs.
             </p>
 
-            <div className="surface-raised mt-8 rounded-2xl border border-border bg-background/60 p-4">
+            <div
+              ref={illustrationRef}
+              className="parallax-tilt surface-raised mt-8 rounded-2xl border border-border bg-background/60 p-4"
+            >
               <AuthPanelIllustration />
               <p className="mt-1 px-1 text-[11px] leading-relaxed text-muted-foreground">
                 Illustration of the shared record. The sign-in form connects to the live
@@ -217,7 +301,7 @@ export default function AuthLayout() {
         <header className="flex h-16 shrink-0 items-center justify-between gap-3 px-4 sm:px-6">
           <Link
             to="/"
-            className="flex items-center gap-2.5 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none lg:hidden"
+            className="logo-link flex items-center gap-2.5 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none lg:hidden"
             aria-label="IncidentFlow home"
           >
             <PulseMark className="size-8" />
@@ -228,7 +312,7 @@ export default function AuthLayout() {
           <div className="ml-auto flex items-center gap-1">
             <Link
               to="/status"
-              className="hidden rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:inline-flex"
+              className="nav-link relative hidden rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:inline-flex"
             >
               System status
             </Link>

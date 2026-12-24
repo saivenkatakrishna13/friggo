@@ -135,7 +135,10 @@ export default function LoginPage() {
             />
           </div>
           {errors.email ? (
-            <p id="login-email-error" className="mt-1.5 text-xs text-[var(--danger)]">
+            <p
+              id="login-email-error"
+              className="field-error-enter mt-1.5 text-xs text-[var(--danger)]"
+            >
               {errors.email}
             </p>
           ) : null}
@@ -158,7 +161,10 @@ export default function LoginPage() {
             describedBy={errors.password ? 'login-password-error' : undefined}
           />
           {errors.password ? (
-            <p id="login-password-error" className="mt-1.5 text-xs text-[var(--danger)]">
+            <p
+              id="login-password-error"
+              className="field-error-enter mt-1.5 text-xs text-[var(--danger)]"
+            >
               {errors.password}
             </p>
           ) : null}
