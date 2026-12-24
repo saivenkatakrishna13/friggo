@@ -1,13 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ThemeContext } from '@/theme/ThemeContext';
+import { REDUCED_MOTION_QUERY } from '@/lib/motion';
 
 const THEME_STORAGE_KEY = 'incidentflow.theme';
 const DARK_THEME = 'dark';
 const LIGHT_THEME = 'light';
+const THEME_TRANSITION_MS = 260;
 const THEME_COLORS = {
   dark: '#08090D',
   light: '#F5F6FA',
 };
+
+let themeTransitionTimer = null;
 
 function readStoredTheme() {
   try {
@@ -22,11 +26,31 @@ function applyTheme(theme) {
   const root = document.documentElement;
   root.classList.toggle('dark', theme === DARK_THEME);
   root.style.colorScheme = theme;
+  root.dataset.theme = theme;
 
   const themeColorMeta = document.querySelector('meta[name="theme-color"]');
   if (themeColorMeta) {
     themeColorMeta.setAttribute('content', THEME_COLORS[theme]);
   }
+}
+
+/**
+ * Cross-fade surface colors for a short moment when the user switches theme.
+ * Skipped for reduced motion and when the browser has no media query support.
+ */
+function startThemeTransition() {
+  if (typeof document === 'undefined' || typeof window === 'undefined') {
+    return;
+  }
+  if (window.matchMedia?.(REDUCED_MOTION_QUERY).matches) {
+    return;
+  }
+  const root = document.documentElement;
+  root.classList.add('theme-transitioning');
+  window.clearTimeout(themeTransitionTimer);
+  themeTransitionTimer = window.setTimeout(() => {
+    root.classList.remove('theme-transitioning');
+  }, THEME_TRANSITION_MS);
 }
 
 export default function ThemeProvider({ children }) {
@@ -35,6 +59,13 @@ export default function ThemeProvider({ children }) {
   useEffect(() => {
     applyTheme(theme);
   }, [theme]);
+
+  useEffect(() => {
+    return () => {
+      window.clearTimeout(themeTransitionTimer);
+      document.documentElement.classList.remove('theme-transitioning');
+    };
+  }, []);
 
   useEffect(() => {
     function handleStorage(event) {
@@ -49,6 +80,7 @@ export default function ThemeProvider({ children }) {
 
   const setTheme = useCallback((nextTheme) => {
     const resolved = nextTheme === LIGHT_THEME ? LIGHT_THEME : DARK_THEME;
+    startThemeTransition();
     setThemeState(resolved);
     try {
       window.localStorage.setItem(THEME_STORAGE_KEY, resolved);
@@ -58,16 +90,8 @@ export default function ThemeProvider({ children }) {
   }, []);
 
   const toggleTheme = useCallback(() => {
-    setThemeState((current) => {
-      const next = current === DARK_THEME ? LIGHT_THEME : DARK_THEME;
-      try {
-        window.localStorage.setItem(THEME_STORAGE_KEY, next);
-      } catch {
-        // The theme still applies for this tab when storage is unavailable.
-      }
-      return next;
-    });
-  }, []);
+    setTheme(theme === DARK_THEME ? LIGHT_THEME : DARK_THEME);
+  }, [theme, setTheme]);
 
   const value = useMemo(() => ({ theme, setTheme, toggleTheme }), [theme, setTheme, toggleTheme]);
 

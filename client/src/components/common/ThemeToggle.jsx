@@ -16,9 +16,19 @@ export default function ThemeToggle({ className, showLabel = false }) {
       onClick={toggleTheme}
       aria-label={label}
       title={label}
-      className={cn('text-muted-foreground hover:text-foreground', className)}
+      className={cn(
+        'group text-muted-foreground transition-colors hover:text-foreground',
+        showLabel && 'justify-start',
+        className
+      )}
     >
-      {isDark ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
+      <span className="relative inline-flex size-4 items-center justify-center" aria-hidden="true">
+        {isDark ? (
+          <Sun className="size-4 transition-transform duration-200 group-hover:rotate-45" />
+        ) : (
+          <Moon className="size-4 transition-transform duration-200 group-hover:-rotate-12" />
+        )}
+      </span>
       {showLabel ? <span>{isDark ? 'Light mode' : 'Dark mode'}</span> : null}
     </Button>
   );

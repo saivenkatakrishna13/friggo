@@ -158,7 +158,7 @@ export default function Modal({
   return createPortal(
     <div className="fixed inset-0 z-[70] flex justify-center" role="presentation">
       <div
-        className="overlay-enter absolute inset-0 bg-black/60 backdrop-blur-[1px]"
+        className="overlay-enter absolute inset-0 bg-black/65 backdrop-blur-[2px]"
         aria-hidden="true"
         onMouseDown={() => {
           if (!preventCloseRef.current) {
@@ -175,7 +175,7 @@ export default function Modal({
         aria-label={title ? undefined : 'Dialog'}
         tabIndex={-1}
         className={cn(
-          'relative z-10 flex flex-col border border-border bg-card text-card-foreground shadow-2xl outline-none',
+          'surface-float relative z-10 flex flex-col border border-border bg-card text-card-foreground outline-none',
           isDrawer
             ? 'drawer-enter ml-auto h-full max-h-screen rounded-l-2xl border-y-0 border-r-0'
             : 'dialog-enter m-3 max-h-[calc(100vh-1.5rem)] self-center rounded-xl sm:m-6 sm:max-h-[calc(100vh-3rem)]',
@@ -211,7 +211,9 @@ export default function Modal({
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-5">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
+          {children}
+        </div>
 
         {footer ? (
           <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border px-4 py-3.5 sm:px-5">

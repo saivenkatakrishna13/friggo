@@ -1,4 +1,4 @@
-import { CATEGORY_LABELS, PRIORITY_LABELS, STATUS_LABELS } from '@/utils/constants';
+import { CATEGORY_LABELS, PRIORITY_LABELS, STATUS_LABELS } from './constants.js';
 
 const SECONDS_PER_MINUTE = 60;
 const SECONDS_PER_HOUR = 60 * SECONDS_PER_MINUTE;

@@ -13,7 +13,10 @@ export function Textarea({ className, ...props }) {
 
 export function Select({ className, children, ...props }) {
   return (
-    <select className={cn(fieldBaseClass, 'h-11 cursor-pointer pr-8 sm:h-9', className)} {...props}>
+    <select
+      className={cn(fieldBaseClass, 'select-input h-11 cursor-pointer sm:h-9', className)}
+      {...props}
+    >
       {children}
     </select>
   );

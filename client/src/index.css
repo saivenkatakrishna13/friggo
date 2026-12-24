@@ -74,6 +74,11 @@
   --chart-resolved: #56c9ff;
   --chart-grid: rgba(154, 166, 189, 0.16);
 
+  --surface-3: #1b2030;
+  --elevation-1: 0 1px 2px rgba(0, 0, 0, 0.28), 0 1px 1px rgba(0, 0, 0, 0.16);
+  --elevation-2: 0 12px 32px rgba(0, 0, 0, 0.34);
+  --elevation-3: 0 24px 60px rgba(0, 0, 0, 0.46);
+
   --network-incident-amber: #f5bd62;
   --network-incident-green: #58dda5;
 }
@@ -147,6 +152,11 @@
   --chart-resolved: #007fa8;
   --chart-grid: rgba(70, 82, 104, 0.16);
 
+  --surface-3: #e8ebf4;
+  --elevation-1: 0 1px 2px rgba(18, 21, 34, 0.06), 0 1px 1px rgba(18, 21, 34, 0.04);
+  --elevation-2: 0 10px 28px rgba(18, 21, 34, 0.1);
+  --elevation-3: 0 22px 54px rgba(18, 21, 34, 0.16);
+
   --network-incident-amber: #b97800;
   --network-incident-green: #087a50;
 }
@@ -164,6 +174,7 @@
   --color-foreground: var(--foreground);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
@@ -212,9 +223,25 @@
     color: var(--foreground);
   }
 
+  select option {
+    background-color: var(--popover);
+    color: var(--popover-foreground);
+  }
+
   :where(a, summary, [tabindex]):focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
+  }
+
+  html.theme-transitioning *,
+  html.theme-transitioning *::before,
+  html.theme-transitioning *::after {
+    transition:
+      background-color 240ms ease,
+      border-color 240ms ease,
+      color 240ms ease,
+      fill 240ms ease,
+      stroke 240ms ease !important;
   }
 }
 
@@ -236,10 +263,174 @@
   }
 
   .hero-glow {
-    background-image: radial-gradient(
-      65% 55% at 15% 0%,
-      color-mix(in srgb, var(--primary) 16%, transparent),
-      transparent 72%
+    background-image:
+      radial-gradient(
+        65% 55% at 15% 0%,
+        color-mix(in srgb, var(--primary) 16%, transparent),
+        transparent 72%
+      ),
+      radial-gradient(
+        45% 45% at 92% 8%,
+        color-mix(in srgb, var(--cyan) 10%, transparent),
+        transparent 74%
+      );
+  }
+
+  .ambient-grid {
+    background-image:
+      linear-gradient(
+        to right,
+        color-mix(in srgb, var(--border) 55%, transparent) 1px,
+        transparent 1px
+      ),
+      linear-gradient(
+        to bottom,
+        color-mix(in srgb, var(--border) 55%, transparent) 1px,
+        transparent 1px
+      );
+    background-size: 44px 44px;
+    mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, black 20%, transparent 78%);
+  }
+
+  .select-input {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239aa6bd' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.6rem center;
+    background-size: 1rem 1rem;
+    padding-right: 2.25rem;
+  }
+
+  .select-input:disabled {
+    background-image: none;
+  }
+
+  .surface-raised {
+    box-shadow: var(--elevation-1);
+  }
+
+  .surface-overlay {
+    box-shadow: var(--elevation-2);
+  }
+
+  .surface-float {
+    box-shadow: var(--elevation-3);
+  }
+
+  .metric-card {
+    position: relative;
+    overflow: hidden;
+    transition:
+      transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      border-color 180ms ease,
+      background-color 180ms ease,
+      box-shadow 180ms ease;
+  }
+
+  .metric-card::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 2px;
+    background: var(--metric-accent, var(--primary));
+    opacity: 0.55;
+    transition: opacity 180ms ease;
+  }
+
+  a.metric-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--elevation-2);
+  }
+
+  a.metric-card:hover::before {
+    opacity: 1;
+  }
+
+  .sidebar-tooltip {
+    pointer-events: none;
+    position: absolute;
+    top: 50%;
+    left: calc(100% + 8px);
+    z-index: 60;
+    transform: translate(-4px, -50%);
+    white-space: nowrap;
+    border-radius: 0.5rem;
+    border: 1px solid var(--border);
+    background: var(--popover);
+    color: var(--popover-foreground);
+    padding: 0.375rem 0.625rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    opacity: 0;
+    box-shadow: var(--elevation-2);
+    transition:
+      opacity 160ms ease,
+      transform 160ms ease;
+  }
+
+  .group:hover > .sidebar-tooltip,
+  .group:focus-visible > .sidebar-tooltip {
+    opacity: 1;
+    transform: translate(0, -50%);
+  }
+
+  .nav-active-indicator {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    height: 1.25rem;
+    width: 3px;
+    border-radius: 999px;
+    background: var(--primary);
+    transform: translateY(-50%) scaleY(0);
+    transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .nav-active-indicator[data-active='true'] {
+    transform: translateY(-50%) scaleY(1);
+  }
+
+  .status-dot {
+    position: relative;
+    display: inline-flex;
+    width: 0.5rem;
+    height: 0.5rem;
+    flex-shrink: 0;
+    border-radius: 999px;
+    background: var(--dot-color, var(--muted-foreground));
+  }
+
+  .status-dot[data-live='true']::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    background: inherit;
+    animation: status-ping 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+  }
+
+  .auth-panel-grid {
+    background-image:
+      linear-gradient(
+        to right,
+        color-mix(in srgb, var(--border) 55%, transparent) 1px,
+        transparent 1px
+      ),
+      linear-gradient(
+        to bottom,
+        color-mix(in srgb, var(--border) 55%, transparent) 1px,
+        transparent 1px
+      );
+    background-size: 32px 32px;
+    mask-image: linear-gradient(to bottom, black, transparent 92%);
+  }
+
+  .timeline-line {
+    background: linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--primary) 45%, transparent),
+      color-mix(in srgb, var(--border) 90%, transparent) 55%,
+      transparent
     );
   }
 
@@ -368,7 +559,42 @@
   .chart-bar {
     transform-box: fill-box;
     transform-origin: bottom;
-    animation: chart-bar-enter 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation: chart-bar-enter 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  .chart-bar-x {
+    transform-origin: left center;
+    animation: chart-bar-x-enter 560ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  .enter-up {
+    animation: enter-up 480ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  .enter-fade {
+    animation: enter-fade 420ms ease-out both;
+  }
+
+  .enter-scale {
+    animation: enter-scale 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  .hover-lift {
+    transition:
+      transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      border-color 180ms ease,
+      box-shadow 180ms ease,
+      background-color 180ms ease;
+  }
+
+  .hover-lift:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--elevation-2);
+  }
+
+  .process-path {
+    stroke-dasharray: 6 8;
+    animation: network-signal-flow 2.6s linear infinite;
   }
 }
 
@@ -402,6 +628,67 @@
   to {
     transform: scaleY(1);
     opacity: 1;
+  }
+}
+
+@keyframes enter-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes enter-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes enter-scale {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes status-ping {
+  0% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  75%,
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+@keyframes dash-flow {
+  from {
+    stroke-dashoffset: 28;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes chart-bar-x-enter {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
   }
 }
 
@@ -447,5 +734,11 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  html.theme-transitioning *,
+  html.theme-transitioning *::before,
+  html.theme-transitioning *::after {
+    transition: none !important;
   }
 }
