@@ -53,6 +53,7 @@ export default function TrendChart({ data }) {
           className="h-auto w-full overflow-visible"
           role="group"
           aria-labelledby={titleId}
+          data-active={activeIndex !== null ? 'true' : undefined}
         >
           <title id={titleId}>Seven-day UTC created and resolved incident trend</title>
           <defs>
@@ -123,7 +124,8 @@ export default function TrendChart({ data }) {
                 onFocus={() => setActiveIndex(index)}
                 onBlur={() => setActiveIndex(null)}
                 onPointerDown={() => setActiveIndex(index)}
-                className="cursor-pointer outline-none"
+                data-active={isActive ? 'true' : undefined}
+                className="chart-column cursor-pointer outline-none"
               >
                 <rect
                   x={columnX}

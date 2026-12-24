@@ -10,7 +10,7 @@ export default function UserAvatar({ name, size = 'md', className, tone = 'defau
     <span
       aria-hidden="true"
       className={cn(
-        'inline-flex shrink-0 items-center justify-center rounded-full font-semibold select-none',
+        'user-avatar inline-flex shrink-0 items-center justify-center rounded-full font-semibold select-none',
         tone === 'primary' ? 'bg-primary/15 text-primary' : 'bg-accent text-accent-foreground',
         sizeClass,
         className

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import AnimatedNumber from '@/components/common/AnimatedNumber';
+import { useCardSpotlight } from '@/hooks/useCardSpotlight';
 import { cn } from '@/lib/utils';
 
 const ICON_TONES = {
@@ -21,6 +22,7 @@ const ACCENTS = {
 };
 
 export default function MetricCard({ label, value, helper, Icon, to, tone = 'primary' }) {
+  const cardRef = useCardSpotlight({ tilt: false });
   const content = (
     <>
       <div className="flex items-start justify-between gap-2">
@@ -53,11 +55,13 @@ export default function MetricCard({ label, value, helper, Icon, to, tone = 'pri
   );
 
   const style = { '--metric-accent': ACCENTS[tone] ?? ACCENTS.primary };
-  const baseClass = 'metric-card group block rounded-xl border border-border bg-card p-4';
+  const baseClass =
+    'spotlight-card spotlight-card--flat metric-card group block rounded-xl border border-border bg-card p-4';
 
   if (to) {
     return (
       <Link
+        ref={cardRef}
         to={to}
         style={style}
         className={cn(
@@ -71,7 +75,7 @@ export default function MetricCard({ label, value, helper, Icon, to, tone = 'pri
   }
 
   return (
-    <div style={style} className={baseClass}>
+    <div ref={cardRef} style={style} className={baseClass}>
       {content}
     </div>
   );
