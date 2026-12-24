@@ -2,7 +2,7 @@ import { cn } from '@/lib/utils';
 
 /**
  * Original IncidentFlow pulse mark: a rounded violet tile with a signal trace
- * and a cyan relay point.
+ * and a cyan relay point. The trace can animate once when its link is hovered.
  */
 export default function PulseMark({ className }) {
   return (
@@ -12,8 +12,17 @@ export default function PulseMark({ className }) {
       aria-hidden="true"
       focusable="false"
     >
-      <rect x="2" y="2" width="32" height="32" rx="9" fill="var(--primary)" />
+      <rect
+        className="pulse-mark-tile"
+        x="2"
+        y="2"
+        width="32"
+        height="32"
+        rx="9"
+        fill="var(--primary)"
+      />
       <path
+        className="pulse-trace"
         d="M7 20h5l3-8 4 14 3-8h7"
         fill="none"
         stroke="var(--primary-foreground)"
@@ -21,7 +30,7 @@ export default function PulseMark({ className }) {
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <circle cx="28" cy="10" r="2.2" fill="var(--cyan)" />
+      <circle className="pulse-node" cx="28" cy="10" r="2.2" fill="var(--cyan)" />
     </svg>
   );
 }

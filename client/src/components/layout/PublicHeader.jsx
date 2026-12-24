@@ -2,9 +2,11 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowUpRight, Menu, X } from 'lucide-react';
 import PulseMark from '@/components/common/PulseMark';
+import Magnetic from '@/components/common/Magnetic';
 import ThemeToggle from '@/components/common/ThemeToggle';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/auth/useAuth';
+import { cn } from '@/lib/utils';
 
 const NAV_SECTIONS = [
   { id: 'platform', label: 'Platform' },
@@ -17,6 +19,10 @@ const FOCUSABLE_SELECTOR =
 export default function PublicHeader() {
   const { status } = useAuth();
   const [menuOpenKey, setMenuOpenKey] = useState(null);
+  const [scrolled, setScrolled] = useState(
+    () => typeof window !== 'undefined' && window.scrollY > 8
+  );
+  const [activeSection, setActiveSection] = useState(null);
   const location = useLocation();
   const navigate = useNavigate();
   const menuOpen = menuOpenKey === location.key;
@@ -30,6 +36,49 @@ export default function PublicHeader() {
       triggerRef.current.focus();
     }
   }, []);
+
+  useEffect(() => {
+    let frame = null;
+    function update() {
+      frame = null;
+      const nextScrolled = window.scrollY > 8;
+      setScrolled((current) => (current === nextScrolled ? current : nextScrolled));
+
+      if (location.pathname !== '/') {
+        return;
+      }
+      let nextActive = null;
+      for (const section of NAV_SECTIONS) {
+        const element = document.getElementById(section.id);
+        if (!element) {
+          continue;
+        }
+        const rect = element.getBoundingClientRect();
+        if (rect.top <= 140 && rect.bottom > 140) {
+          nextActive = section.id;
+          break;
+        }
+      }
+      setActiveSection((current) => (current === nextActive ? current : nextActive));
+    }
+
+    function handleScroll() {
+      if (frame === null) {
+        frame = window.requestAnimationFrame(update);
+      }
+    }
+
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('resize', handleScroll);
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('resize', handleScroll);
+      if (frame !== null) {
+        window.cancelAnimationFrame(frame);
+      }
+    };
+  }, [location.pathname]);
 
   useEffect(() => {
     if (!menuOpen) {
@@ -90,6 +139,11 @@ export default function PublicHeader() {
 
   const isAuthenticated = status === 'authenticated';
   const isChecking = status === 'checking';
+  const isStatusActive = location.pathname === '/status';
+
+  function sectionActive(id) {
+    return location.pathname === '/' && activeSection === id;
+  }
 
   const authActions = (
     <>
@@ -99,35 +153,49 @@ export default function PublicHeader() {
         </span>
       ) : null}
       {isAuthenticated ? (
-        <Button asChild size="sm">
-          <Link to="/dashboard">
-            Open dashboard
-            <ArrowUpRight aria-hidden="true" />
-          </Link>
-        </Button>
+        <Magnetic reflection>
+          <Button asChild size="sm">
+            <Link to="/dashboard">
+              Open dashboard
+              <ArrowUpRight aria-hidden="true" />
+            </Link>
+          </Button>
+        </Magnetic>
       ) : null}
       {!isAuthenticated && !isChecking ? (
         <>
-          <Link
-            to="/login"
-            className="rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-          >
-            Sign in
-          </Link>
-          <Button asChild size="sm">
-            <Link to="/register">Get started</Link>
-          </Button>
+          <Magnetic>
+            <Link
+              to="/login"
+              className="nav-link relative rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            >
+              Sign in
+            </Link>
+          </Magnetic>
+          <Magnetic reflection>
+            <Button asChild size="sm">
+              <Link to="/register">Get started</Link>
+            </Button>
+          </Magnetic>
         </>
       ) : null}
     </>
   );
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur-md">
+    <header
+      data-scrolled={scrolled ? 'true' : 'false'}
+      className={cn(
+        'public-header sticky top-0 z-40 border-b border-border backdrop-blur-md transition-[background-color,border-color,box-shadow] duration-300',
+        scrolled
+          ? 'bg-background/80 shadow-[var(--elevation-1)] backdrop-blur-xl'
+          : 'bg-background/60'
+      )}
+    >
       <div className="relative mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
         <Link
           to="/"
-          className="flex items-center gap-2.5 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          className="logo-link flex items-center gap-2.5 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           aria-label="IncidentFlow home"
         >
           <PulseMark className="size-8" />
@@ -142,14 +210,16 @@ export default function PublicHeader() {
               key={section.id}
               href={`/#${section.id}`}
               onClick={(event) => handleSectionClick(event, section.id)}
-              className="rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              data-active={sectionActive(section.id) ? 'true' : undefined}
+              className="nav-link relative rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
               {section.label}
             </a>
           ))}
           <Link
             to="/status"
-            className="rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            data-active={isStatusActive ? 'true' : undefined}
+            className="nav-link relative rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
             System status
           </Link>
@@ -189,7 +259,8 @@ export default function PublicHeader() {
                   key={section.id}
                   href={`/#${section.id}`}
                   onClick={(event) => handleSectionClick(event, section.id)}
-                  className="flex min-h-11 items-center rounded-lg px-3 py-2 text-sm text-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                  data-active={sectionActive(section.id) ? 'true' : undefined}
+                  className="public-mobile-link flex min-h-11 items-center rounded-lg px-3 py-2 text-sm text-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                   {section.label}
                 </a>
@@ -197,7 +268,8 @@ export default function PublicHeader() {
               <Link
                 to="/status"
                 onClick={() => setMenuOpenKey(null)}
-                className="flex min-h-11 items-center rounded-lg px-3 py-2 text-sm text-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                data-active={isStatusActive ? 'true' : undefined}
+                className="public-mobile-link flex min-h-11 items-center rounded-lg px-3 py-2 text-sm text-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               >
                 System status
               </Link>

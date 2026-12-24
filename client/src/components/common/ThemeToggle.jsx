@@ -22,7 +22,11 @@ export default function ThemeToggle({ className, showLabel = false }) {
         className
       )}
     >
-      <span className="relative inline-flex size-4 items-center justify-center" aria-hidden="true">
+      <span
+        key={theme}
+        className="theme-icon-enter relative inline-flex size-4 items-center justify-center"
+        aria-hidden="true"
+      >
         {isDark ? (
           <Sun className="size-4 transition-transform duration-200 group-hover:rotate-45" />
         ) : (
