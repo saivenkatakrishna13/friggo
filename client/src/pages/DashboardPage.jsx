@@ -4,7 +4,6 @@ import {
   AlertTriangle,
   ArrowUpRight,
   CheckCircle2,
-  Inbox,
   Layers,
   Plus,
   RefreshCw,
@@ -15,13 +14,16 @@ import BreakdownList from '@/components/dashboard/BreakdownList';
 import MetricCard from '@/components/dashboard/MetricCard';
 import TrendChart from '@/components/dashboard/TrendChart';
 import CategoryBadge from '@/components/common/CategoryBadge';
+import EmptyState from '@/components/common/EmptyState';
 import ErrorState from '@/components/common/ErrorState';
 import PriorityBadge from '@/components/common/PriorityBadge';
-import Skeleton from '@/components/common/Skeleton';
 import StatusBadge from '@/components/common/StatusBadge';
+import UserAvatar from '@/components/common/UserAvatar';
+import { DashboardSkeleton } from '@/components/common/Skeletons';
 import { Button } from '@/components/ui/button';
 import { useDashboardStats } from '@/hooks/useDashboardStats';
 import { usePageTitle } from '@/hooks/usePageTitle';
+import { staggerDelay } from '@/lib/motion';
 import {
   CATEGORY_LABELS,
   INCIDENT_CATEGORIES,
@@ -30,7 +32,7 @@ import {
   PRIORITY_LABELS,
   STATUS_LABELS,
 } from '@/utils/constants';
-import { formatUtcDateTime } from '@/utils/format';
+import { formatRelativeTime, formatUtcDateTime } from '@/utils/format';
 import { cn } from '@/lib/utils';
 
 const STATUS_BAR_COLORS = {
@@ -47,51 +49,9 @@ const PRIORITY_BAR_COLORS = {
   P4: 'var(--priority-p4)',
 };
 
-function DashboardSkeleton() {
-  return (
-    <div className="space-y-4" aria-hidden="true">
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
-        {Array.from({ length: 6 }, (_item, index) => (
-          <div key={index} className="rounded-xl border border-border bg-card p-4">
-            <Skeleton className="h-3 w-24" />
-            <Skeleton className="mt-3 h-7 w-12" />
-            <Skeleton className="mt-2 h-3 w-full" />
-          </div>
-        ))}
-      </div>
-      <div className="grid gap-4 lg:grid-cols-3">
-        <div className="rounded-xl border border-border bg-card p-5 lg:col-span-2">
-          <Skeleton className="h-4 w-36" />
-          <Skeleton className="mt-4 h-52 w-full" />
-        </div>
-        <div className="rounded-xl border border-border bg-card p-5">
-          <Skeleton className="h-4 w-32" />
-          <div className="mt-4 space-y-3">
-            {Array.from({ length: 5 }, (_item, index) => (
-              <Skeleton key={index} className="h-12 w-full" />
-            ))}
-          </div>
-        </div>
-      </div>
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {Array.from({ length: 3 }, (_item, index) => (
-          <div key={index} className="rounded-xl border border-border bg-card p-5">
-            <Skeleton className="h-4 w-28" />
-            <div className="mt-4 space-y-3">
-              {Array.from({ length: 4 }, (_inner, innerIndex) => (
-                <Skeleton key={innerIndex} className="h-6 w-full" />
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 function RecentIncidents({ incidents }) {
   return (
-    <section className="flex flex-col rounded-xl border border-border bg-card p-5">
+    <section className="surface-raised flex flex-col rounded-xl border border-border bg-card p-5">
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold">Recent incidents</h2>
@@ -107,21 +67,21 @@ function RecentIncidents({ incidents }) {
       </div>
 
       {incidents.length === 0 ? (
-        <div className="mt-5 flex flex-1 flex-col items-center justify-center rounded-lg border border-dashed border-border px-4 py-7 text-center">
-          <span className="flex size-9 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-            <Inbox className="size-4" aria-hidden="true" />
-          </span>
-          <p className="mt-2 text-sm font-medium">No incidents yet</p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Created incidents appear here in newest-first order.
-          </p>
-          <Button asChild size="sm" variant="outline" className="mt-3">
-            <Link to="/incidents/new" state={{ from: '/dashboard' }}>
-              <Plus aria-hidden="true" />
-              New incident
-            </Link>
-          </Button>
-        </div>
+        <EmptyState
+          className="mt-4"
+          compact
+          illustration="inbox"
+          title="No incidents yet"
+          description="Created incidents appear here in newest-first order."
+          action={
+            <Button asChild size="sm" variant="outline">
+              <Link to="/incidents/new" state={{ from: '/dashboard' }}>
+                <Plus aria-hidden="true" />
+                New incident
+              </Link>
+            </Button>
+          }
+        />
       ) : (
         <ul className="mt-3 divide-y divide-border">
           {incidents.map((incident) => (
@@ -129,27 +89,45 @@ function RecentIncidents({ incidents }) {
               <Link
                 to={`/incidents/${incident.id}`}
                 state={{ from: '/dashboard' }}
-                className="-mx-2 block rounded-lg px-2 py-3 transition-colors hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                className="group -mx-2 block rounded-lg px-2 py-3 transition-colors hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="mono-id text-muted-foreground">{incident.incidentNumber}</span>
-                  <span className="text-[11px] text-muted-foreground">
-                    {formatUtcDateTime(incident.createdAt)}
+                  <span className="mono-id text-muted-foreground transition-colors group-hover:text-primary">
+                    {incident.incidentNumber}
+                  </span>
+                  <span
+                    className="text-[11px] text-muted-foreground"
+                    title={formatUtcDateTime(incident.createdAt)}
+                  >
+                    {formatRelativeTime(incident.createdAt)}
                   </span>
                 </div>
-                <p className="mt-1 line-clamp-2 text-sm font-medium">{incident.title}</p>
+                <p className="mt-1 flex items-start justify-between gap-2 text-sm font-medium">
+                  <span className="line-clamp-2 min-w-0">{incident.title}</span>
+                  <ArrowUpRight
+                    className="mt-0.5 size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100"
+                    aria-hidden="true"
+                  />
+                </p>
                 <div className="mt-2 flex flex-wrap items-center gap-1.5">
                   <StatusBadge status={incident.status} />
                   <PriorityBadge priority={incident.priority} />
                 </div>
                 <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                  <span>{incident.affectedService}</span>
+                  <span className="truncate">{incident.affectedService}</span>
                   <span aria-hidden="true">·</span>
-                  <span>
-                    {incident.assignedTo?.name
-                      ? `Assigned to ${incident.assignedTo.name}`
-                      : 'Unassigned'}
-                  </span>
+                  {incident.assignedTo?.name ? (
+                    <span className="inline-flex min-w-0 items-center gap-1.5">
+                      <UserAvatar
+                        name={incident.assignedTo.name}
+                        size="sm"
+                        className="size-5 text-[9px]"
+                      />
+                      <span className="truncate">{incident.assignedTo.name}</span>
+                    </span>
+                  ) : (
+                    <span>Unassigned</span>
+                  )}
                 </div>
               </Link>
             </li>
@@ -162,7 +140,8 @@ function RecentIncidents({ incidents }) {
 
 export default function DashboardPage() {
   usePageTitle('Dashboard');
-  const { data, isPending, isError, error, isFetching, refetch } = useDashboardStats();
+  const { data, isPending, isError, error, isFetching, refetch, dataUpdatedAt } =
+    useDashboardStats();
 
   const metrics = data
     ? [
@@ -207,6 +186,7 @@ export default function DashboardPage() {
           helper: 'Active incidents with no assignee',
           Icon: UserX,
           tone: 'warning',
+          to: '/incidents?assignedTo=unassigned',
         },
         {
           key: 'activeAssignedToMe',
@@ -215,6 +195,7 @@ export default function DashboardPage() {
           helper: 'Active incidents assigned to you',
           Icon: UserCheck,
           tone: 'primary',
+          to: '/incidents?assignedTo=me',
         },
       ]
     : [];
@@ -258,8 +239,16 @@ export default function DashboardPage() {
         <div>
           <p className="section-label">Team overview</p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight">Dashboard</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Live incident totals and trends for the shared workspace.
+          </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {data && dataUpdatedAt ? (
+            <span className="hidden text-[11px] text-muted-foreground sm:inline">
+              Updated {formatRelativeTime(dataUpdatedAt)}
+            </span>
+          ) : null}
           <Button
             type="button"
             variant="outline"
@@ -289,40 +278,62 @@ export default function DashboardPage() {
       {data && !isPending && !isError ? (
         <>
           {data.total === 0 ? (
-            <div className="rounded-xl border border-dashed border-border bg-surface/50 px-4 py-4">
-              <p className="text-sm font-medium">No incidents yet</p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Counts are zero until your team creates the first incident. Create one to start the
-                timeline.
-              </p>
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-border bg-surface/50 px-4 py-4">
+              <div>
+                <p className="text-sm font-medium">No incidents yet</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Counts are zero until your team creates the first incident. Create one to start
+                  the timeline.
+                </p>
+              </div>
+              <Button asChild size="sm" variant="outline">
+                <Link to="/incidents/new" state={{ from: '/dashboard' }}>
+                  <Plus aria-hidden="true" />
+                  New incident
+                </Link>
+              </Button>
             </div>
           ) : null}
 
           <section aria-label="Incident metrics">
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
-              {metrics.map(({ key, ...metric }) => (
-                <MetricCard key={key} {...metric} />
+              {metrics.map(({ key, ...metric }, index) => (
+                <div
+                  key={key}
+                  className="enter-up"
+                  style={{ animationDelay: `${staggerDelay(index)}ms` }}
+                >
+                  <MetricCard {...metric} />
+                </div>
               ))}
             </div>
           </section>
 
           <div className="grid gap-4 lg:grid-cols-3">
-            <section className="rounded-xl border border-border bg-card p-5 lg:col-span-2">
+            <section className="surface-raised enter-up rounded-xl border border-border bg-card p-5 lg:col-span-2">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <h2 className="text-sm font-semibold">Seven-day incident trend</h2>
                   <p className="mt-1 text-xs text-muted-foreground">Daily incident counts in UTC</p>
                 </div>
+                <span className="rounded-md border border-border bg-background px-2 py-0.5 text-[11px] text-muted-foreground">
+                  UTC
+                </span>
               </div>
               <div className="mt-4">
                 <TrendChart data={data.trend} />
               </div>
             </section>
 
-            <RecentIncidents incidents={data.recentIncidents ?? []} />
+            <div className="enter-up" style={{ animationDelay: '80ms' }}>
+              <RecentIncidents incidents={data.recentIncidents ?? []} />
+            </div>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div
+            className="enter-up grid gap-4 md:grid-cols-2 xl:grid-cols-3"
+            style={{ animationDelay: '120ms' }}
+          >
             <BreakdownList
               title="Status breakdown"
               description="All incidents by current status"

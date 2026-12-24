@@ -3,7 +3,7 @@ import { formatUtcLongDate, formatUtcShortDate } from '@/utils/format';
 
 const WIDTH = 640;
 const HEIGHT = 236;
-const PADDING = { top: 20, right: 14, bottom: 36, left: 34 };
+const PADDING = { top: 22, right: 14, bottom: 36, left: 34 };
 
 function toCount(value) {
   const numeric = Number(value);
@@ -12,6 +12,7 @@ function toCount(value) {
 
 export default function TrendChart({ data }) {
   const titleId = useId();
+  const gradientBase = titleId.replace(/[^a-zA-Z0-9_-]/g, '');
   const [activeIndex, setActiveIndex] = useState(null);
   const days = Array.isArray(data) ? data : [];
 
@@ -41,6 +42,7 @@ export default function TrendChart({ data }) {
   const activeDay = activeIndex !== null ? normalized[activeIndex] : null;
   const activeCenterX = activeIndex !== null ? PADDING.left + columnWidth * (activeIndex + 0.5) : 0;
   const tooltipLeft = (activeCenterX / WIDTH) * 100;
+  const activeColumnX = activeIndex !== null ? PADDING.left + columnWidth * activeIndex : 0;
   const allZero = normalized.every((day) => day.created === 0 && day.resolved === 0);
 
   return (
@@ -48,11 +50,21 @@ export default function TrendChart({ data }) {
       <div className="relative">
         <svg
           viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-          className="h-auto w-full"
+          className="h-auto w-full overflow-visible"
           role="group"
           aria-labelledby={titleId}
         >
           <title id={titleId}>Seven-day UTC created and resolved incident trend</title>
+          <defs>
+            <linearGradient id={`${gradientBase}-created`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--chart-created)" stopOpacity="0.95" />
+              <stop offset="100%" stopColor="var(--chart-created)" stopOpacity="0.55" />
+            </linearGradient>
+            <linearGradient id={`${gradientBase}-resolved`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--chart-resolved)" stopOpacity="0.95" />
+              <stop offset="100%" stopColor="var(--chart-resolved)" stopOpacity="0.55" />
+            </linearGradient>
+          </defs>
 
           {ticks.map((tick) => {
             const y = baselineY - (tick / yMax) * plotHeight;
@@ -65,6 +77,7 @@ export default function TrendChart({ data }) {
                   y2={y}
                   stroke="var(--chart-grid)"
                   strokeWidth="1"
+                  strokeDasharray={tick === 0 ? undefined : '3 5'}
                 />
                 <text
                   x={PADDING.left - 8}
@@ -79,6 +92,18 @@ export default function TrendChart({ data }) {
               </g>
             );
           })}
+
+          {activeIndex !== null ? (
+            <rect
+              x={activeColumnX + 2}
+              y={PADDING.top}
+              width={Math.max(1, columnWidth - 4)}
+              height={plotHeight}
+              rx="6"
+              fill="var(--accent)"
+              opacity="0.65"
+            />
+          ) : null}
 
           {normalized.map((day, index) => {
             const centerX = PADDING.left + columnWidth * (index + 0.5);
@@ -100,18 +125,6 @@ export default function TrendChart({ data }) {
                 onPointerDown={() => setActiveIndex(index)}
                 className="cursor-pointer outline-none"
               >
-                {isActive ? (
-                  <rect
-                    x={columnX + 2}
-                    y={PADDING.top}
-                    width={Math.max(1, columnWidth - 4)}
-                    height={plotHeight}
-                    rx="6"
-                    fill="var(--accent)"
-                    opacity="0.65"
-                  />
-                ) : null}
-
                 <rect
                   x={columnX}
                   y={PADDING.top}
@@ -121,6 +134,20 @@ export default function TrendChart({ data }) {
                   pointerEvents="all"
                 />
 
+                {isActive ? (
+                  <rect
+                    x={columnX + 3}
+                    y={PADDING.top}
+                    width={Math.max(1, columnWidth - 6)}
+                    height={plotHeight}
+                    rx="6"
+                    fill="none"
+                    stroke="var(--ring)"
+                    strokeOpacity="0.45"
+                    strokeWidth="1"
+                  />
+                ) : null}
+
                 {createdHeight > 0 ? (
                   <rect
                     className="chart-bar"
@@ -128,9 +155,9 @@ export default function TrendChart({ data }) {
                     y={baselineY - createdHeight}
                     width={barWidth}
                     height={createdHeight}
-                    rx={Math.min(3, barWidth / 2)}
-                    fill="var(--chart-created)"
-                    style={{ animationDelay: `${index * 40}ms` }}
+                    rx={Math.min(4, barWidth / 2)}
+                    fill={`url(#${gradientBase}-created)`}
+                    style={{ animationDelay: `${index * 45}ms` }}
                   />
                 ) : null}
 
@@ -141,9 +168,19 @@ export default function TrendChart({ data }) {
                     y={baselineY - resolvedHeight}
                     width={barWidth}
                     height={resolvedHeight}
-                    rx={Math.min(3, barWidth / 2)}
-                    fill="var(--chart-resolved)"
-                    style={{ animationDelay: `${index * 40 + 20}ms` }}
+                    rx={Math.min(4, barWidth / 2)}
+                    fill={`url(#${gradientBase}-resolved)`}
+                    style={{ animationDelay: `${index * 45 + 25}ms` }}
+                  />
+                ) : null}
+
+                {isActive && (day.created > 0 || day.resolved > 0) ? (
+                  <circle
+                    cx={centerX}
+                    cy={baselineY}
+                    r="3"
+                    fill="var(--primary)"
+                    aria-hidden="true"
                   />
                 ) : null}
 
@@ -151,7 +188,7 @@ export default function TrendChart({ data }) {
                   x={centerX}
                   y={baselineY + 20}
                   textAnchor="middle"
-                  fill="var(--muted-foreground)"
+                  fill={isActive ? 'var(--foreground)' : 'var(--muted-foreground)'}
                   fontSize="11"
                 >
                   {formatUtcShortDate(day.date)}
