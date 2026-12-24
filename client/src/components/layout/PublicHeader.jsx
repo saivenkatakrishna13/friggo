@@ -1,3 +1,4 @@
+import ApiIndicator from '@/components/common/ApiIndicator';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowUpRight, Menu, X } from 'lucide-react';
@@ -221,7 +222,10 @@ export default function PublicHeader() {
             data-active={isStatusActive ? 'true' : undefined}
             className="nav-link relative rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
-            System status
+            <span className="inline-flex flex-col items-start align-middle">
+              <span>System status</span>
+              <ApiIndicator />
+            </span>
           </Link>
         </nav>
 
@@ -271,7 +275,10 @@ export default function PublicHeader() {
                 data-active={isStatusActive ? 'true' : undefined}
                 className="public-mobile-link flex min-h-11 items-center rounded-lg px-3 py-2 text-sm text-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               >
-                System status
+                System status{' '}
+                <span className="ml-auto">
+                  <ApiIndicator mirror />
+                </span>
               </Link>
             </nav>
             <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4">

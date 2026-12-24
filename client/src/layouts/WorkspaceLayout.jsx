@@ -1,3 +1,4 @@
+import ApiIndicator from '@/components/common/ApiIndicator';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -119,7 +120,14 @@ function SidebarLink({ to, label, Icon, end, collapsed, onNavigate }) {
             data-active={isActive ? 'true' : 'false'}
           />
           <Icon className="size-4 shrink-0" aria-hidden="true" />
-          <span className={collapsed ? 'sr-only' : 'truncate'}>{label}</span>
+          <span className="flex min-w-0 flex-col">
+            <span className={collapsed ? 'sr-only' : 'truncate'}>{label}</span>
+            {to === '/status' && (
+              <span className={collapsed ? 'absolute right-1 top-1 flex' : 'flex'}>
+                <ApiIndicator compact={collapsed} />
+              </span>
+            )}
+          </span>
           {collapsed ? (
             <span className="sidebar-tooltip" aria-hidden="true">
               {label}
@@ -564,7 +572,10 @@ export default function WorkspaceLayout() {
                         className={(state) => cn(navigationClass(state), 'min-h-11')}
                       >
                         <Icon className="size-4 shrink-0" aria-hidden="true" />
-                        <span>{label}</span>
+                        <span className="flex flex-col">
+                          {label}
+                          {to === '/status' && <ApiIndicator mirror />}
+                        </span>
                       </NavLink>
                     ))}
                   </nav>

@@ -12,11 +12,3 @@ export async function fetchHealth() {
   const response = await apiClient.get('/health', { timeout: HEALTH_REQUEST_TIMEOUT_MS });
   return response.data;
 }
-
-/**
- * Wake a hosted API that may be sleeping. Called while the visitor reads the
- * sign-in form. Fire and forget: the result is not used and errors are ignored.
- */
-export function warmUpApi() {
-  return apiClient.get('/health', { timeout: HEALTH_REQUEST_TIMEOUT_MS }).catch(() => null);
-}

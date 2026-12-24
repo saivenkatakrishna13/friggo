@@ -1,7 +1,7 @@
-import { useEffect, useRef } from 'react';
+import ApiIndicator from '@/components/common/ApiIndicator';
+import { useRef } from 'react';
 import { Link, Outlet } from 'react-router-dom';
 import { ArrowLeft, History, ShieldCheck, UserRound } from 'lucide-react';
-import { warmUpApi } from '@/api/health';
 import AmbientSpotlight from '@/components/landing/AmbientSpotlight';
 import PulseMark from '@/components/common/PulseMark';
 import ThemeToggle from '@/components/common/ThemeToggle';
@@ -224,11 +224,6 @@ export default function AuthLayout() {
   const illustrationRef = useRef(null);
   usePointerParallax(panelRef, illustrationRef, { max: 4, maxTilt: 1.1 });
 
-  // A free hosted API stops after inactivity. Start it while the visitor types.
-  useEffect(() => {
-    warmUpApi();
-  }, []);
-
   return (
     <div className="min-h-screen bg-background lg:grid lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)]">
       <aside
@@ -298,7 +293,7 @@ export default function AuthLayout() {
       </aside>
 
       <div className="flex min-h-screen flex-col">
-        <header className="flex h-16 shrink-0 items-center justify-between gap-3 px-4 sm:px-6">
+        <header className="flex h-16 shrink-0 items-center justify-between gap-1 px-3 sm:gap-3 sm:px-6">
           <Link
             to="/"
             className="logo-link flex items-center gap-2.5 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none lg:hidden"
@@ -312,9 +307,10 @@ export default function AuthLayout() {
           <div className="ml-auto flex items-center gap-1">
             <Link
               to="/status"
-              className="nav-link relative hidden rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:inline-flex"
+              className="nav-link relative inline-flex flex-col items-start rounded-md py-1.5 sm:px-3 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
-              System status
+              <span className="hidden sm:inline">System status</span>
+              <ApiIndicator />
             </Link>
             <ThemeToggle />
           </div>
