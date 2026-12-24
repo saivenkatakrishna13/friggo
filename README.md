@@ -145,14 +145,23 @@ npm ci --prefix tests/e2e
 
 ## Code0 development experience
 
-I used the Code0 VS Code extension for three tasks. The [activity log](docs/AI_USAGE.md) describes the checks and outcomes.
+I used Code0 (CodeZero) for planning, review, implementation and testing. The [activity log](docs/AI_USAGE.md) describes the checks and outcomes.
 
-1. **Data modeling.** Code0 proposed user and incident relationships. Schema tests checked references, password protection and index declarations.
-2. **Resolution validation.** Code0 flagged a gap in synchronous validation. An independent reproduction confirmed it. Schema validators now enforce the resolution fields.
-3. **Pagination and dashboard review.** Code0 identified shifting pages and inconsistent dashboard reads. Local database tests checked cursor behavior and dashboard counts after workflow changes.
+### Planning and review
 
-Freebuff assisted with implementation and testing. Codex reviewed changes, corrected defects, ran independent checks and prepared the deployment and submission documentation.
+1. **Data modeling.** Code0 planned the user, incident and activity models, covering references, indexes, password protection, optimistic concurrency and offline tests.
+2. **Resolution validation.** Code0 flagged a difference between synchronous and asynchronous validation. An independent check reproduced it, and schema validators now enforce the resolution fields.
+3. **Pagination and dashboard review.** Code0 identified shifting pages, separate dashboard reads and a faulty pagination test. Local database tests checked cursor behavior and dashboard counts after workflow changes.
 
+### Implementation and testing
+
+4. **Database models.** Code0 implemented the User, Incident and IncidentActivity models, shared constants and offline tests.
+5. **Registration and sign-in.** Code0 added password hashing, access tokens, request validation and rate limits, with tests for invalid credentials, permissions and repeated login attempts.
+6. **Search and dashboard.** Code0 added incident filtering, pagination and the dashboard service, with API tests.
+7. **Workflow and interface.** Code0 built the action dialogs and activity timeline and checked role permissions against a mock API. It also improved keyboard focus, mobile inputs and 3D lighting, and captured screenshots with fictional data.
+8. **Browser and deployment checks.** Code0 used Chromium to check sign-in redirects, incident workflows and the live database status.
+
+Codex reviewed changes, corrected defects, ran independent checks and prepared the deployment and submission documentation.
 ## Known limitations
 
 - Engineers report incidents manually. The health page checks IncidentFlow itself. It does not monitor external services.
