@@ -85,9 +85,12 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="rounded-xl border border-border bg-card p-6 shadow-[0_1px_2px_rgba(0,0,0,0.08)] sm:p-7">
+    <div className="surface-raised rounded-2xl border border-border bg-card p-6 sm:p-7">
       <div>
-        <p className="section-label">Workspace access</p>
+        <span className="flex size-10 items-center justify-center rounded-xl border border-border bg-accent text-primary">
+          <LogIn className="size-4" aria-hidden="true" />
+        </span>
+        <p className="section-label mt-4">Workspace access</p>
         <h1 className="mt-2 text-2xl font-semibold tracking-tight">Sign in to IncidentFlow</h1>
         <p className="mt-1.5 text-sm text-muted-foreground">
           Continue to your team&apos;s incident workspace.
@@ -97,7 +100,7 @@ export default function LoginPage() {
       {submitError ? (
         <div
           role="alert"
-          className="mt-5 flex items-start gap-2.5 rounded-lg border border-[var(--danger-border)] bg-[var(--danger-surface)] p-3 text-sm text-foreground"
+          className="enter-up mt-5 flex items-start gap-2.5 rounded-lg border border-[var(--danger-border)] bg-[var(--danger-surface)] p-3 text-sm text-foreground"
         >
           <AlertCircle className="mt-0.5 size-4 shrink-0 text-[var(--danger)]" aria-hidden="true" />
           <p className="break-words">{submitError}</p>
@@ -176,7 +179,11 @@ export default function LoginPage() {
         </Button>
       </form>
 
-      <p className="mt-5 text-center text-sm text-muted-foreground">
+      <p className="mt-3 text-center text-[11px] leading-relaxed text-muted-foreground">
+        The hosted API can take a few seconds to wake after inactivity. Sign in waits for it.
+      </p>
+
+      <p className="mt-4 text-center text-sm text-muted-foreground">
         New to IncidentFlow?{' '}
         <Link
           to={`/register${registerQuery}`}

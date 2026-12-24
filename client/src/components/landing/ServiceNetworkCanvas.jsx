@@ -14,11 +14,13 @@ import {
   PerspectiveCamera,
   PointLight,
   QuadraticBezierCurve3,
+  Raycaster,
   Scene,
   SphereGeometry,
   SRGBColorSpace,
   TorusGeometry,
   TubeGeometry,
+  Vector2,
   Vector3,
   WebGLRenderer,
 } from 'three';
@@ -159,6 +161,11 @@ export default function ServiceNetworkCanvas({ stage, theme, onError }) {
     const baseRotation = { x: -0.04, y: 0.12 };
     const signals = [];
     const nodes = [];
+    const interactiveNodes = [];
+    const pointerNdc = new Vector2(0, 0);
+    const raycaster = new Raycaster();
+    let pointerActive = false;
+    let hoveredNode = null;
 
     const materials = {};
     const colorTargets = {};
@@ -213,6 +220,8 @@ export default function ServiceNetworkCanvas({ stage, theme, onError }) {
       materials.incidentPath?.color.copy(colorTargets.incidentPath);
       materials.incidentSignal?.color.copy(colorTargets.incidentSignal);
       materials.incidentRing?.color.copy(colorTargets.incidentRing);
+      materials.shell?.color.copy(colorTargets.node);
+      materials.orbit?.color.copy(colorTargets.node);
     }
 
     function lerpColors(mix) {
@@ -228,6 +237,8 @@ export default function ServiceNetworkCanvas({ stage, theme, onError }) {
       materials.incidentPath?.color.lerp(colorTargets.incidentPath, mix);
       materials.incidentSignal?.color.lerp(colorTargets.incidentSignal, mix);
       materials.incidentRing?.color.lerp(colorTargets.incidentRing, mix);
+      materials.shell?.color.lerp(colorTargets.node, mix);
+      materials.orbit?.color.lerp(colorTargets.node, mix);
     }
 
     function updateVisuals() {
@@ -320,6 +331,28 @@ export default function ServiceNetworkCanvas({ stage, theme, onError }) {
     const coreEdges = new LineSegments(new EdgesGeometry(coreGeometry, 1), materials.coreEdge);
     core.add(coreEdges);
 
+    // Thin outer shell and orbit add depth without extra textures or models.
+    materials.shell = new MeshBasicMaterial({
+      color: colorTargets.node,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.07,
+      depthWrite: false,
+    });
+    const shell = new Mesh(new IcosahedronGeometry(1.62, 1), materials.shell);
+    shell.rotation.set(0.3, 0.5, 0.1);
+    networkGroup.add(shell);
+
+    materials.orbit = new MeshBasicMaterial({
+      color: colorTargets.node,
+      transparent: true,
+      opacity: 0.16,
+      depthWrite: false,
+    });
+    const orbit = new Mesh(new TorusGeometry(2.08, 0.006, 4, 72), materials.orbit);
+    orbit.rotation.set(1.15, 0.35, 0.2);
+    networkGroup.add(orbit);
+
     const nodeGeometry = new IcosahedronGeometry(0.22, 0);
     materials.node = new MeshStandardMaterial({
       color: colorTargets.node,
@@ -351,6 +384,7 @@ export default function ServiceNetworkCanvas({ stage, theme, onError }) {
       mesh.position.copy(position);
       mesh.rotation.set(index * 0.7, index * 0.4, index * 0.2);
       networkGroup.add(mesh);
+      interactiveNodes.push({ mesh, hoverScale: 1 });
       if (!isIncident) {
         nodes.push({ mesh, baseY: mesh.rotation.y, offset: index * 0.6 });
       }
@@ -488,13 +522,33 @@ export default function ServiceNetworkCanvas({ stage, theme, onError }) {
         node.mesh.rotation.y = node.baseY + Math.sin(elapsed * 0.22 + node.offset) * 0.18;
       });
 
+      // Pointer-based node highlighting. Only the small node set is tested.
+      hoveredNode = null;
+      if (pointerActive) {
+        raycaster.setFromCamera(pointerNdc, camera);
+        const hits = raycaster.intersectObjects(
+          interactiveNodes.map((entry) => entry.mesh),
+          false
+        );
+        hoveredNode = hits.length > 0 ? hits[0].object : null;
+      }
+      interactiveNodes.forEach((entry) => {
+        const targetScale = entry.mesh === hoveredNode ? 1.45 : 1;
+        entry.hoverScale += (targetScale - entry.hoverScale) * (1 - Math.exp(-delta * 9));
+        entry.mesh.scale.setScalar(entry.hoverScale);
+      });
+
+      shell.rotation.y = 0.5 + Math.sin(elapsed * 0.12) * 0.28;
+      shell.rotation.x = 0.3 + Math.cos(elapsed * 0.1) * 0.08;
+      orbit.rotation.z = 0.2 + Math.sin(elapsed * 0.14) * 0.22;
+
       // Smooth color and depth changes between lifecycle stages.
       const mix = 1 - Math.exp(-delta * 4.2);
       lerpColors(mix);
       camera.position.z += (cameraTargetZ - camera.position.z) * (1 - Math.exp(-delta * 2.6));
 
-      const targetY = baseRotation.y + pointerTarget.x * 0.3;
-      const targetX = baseRotation.x + pointerTarget.y * 0.16;
+      const targetY = baseRotation.y + Math.sin(elapsed * 0.16) * 0.04 + pointerTarget.x * 0.28;
+      const targetX = baseRotation.x + pointerTarget.y * 0.15;
       networkGroup.rotation.y += (targetY - networkGroup.rotation.y) * 0.045;
       networkGroup.rotation.x += (targetX - networkGroup.rotation.x) * 0.045;
 
@@ -519,6 +573,10 @@ export default function ServiceNetworkCanvas({ stage, theme, onError }) {
       nodes.forEach((node) => {
         node.mesh.rotation.y = node.baseY;
       });
+      interactiveNodes.forEach((entry) => {
+        entry.hoverScale = 1;
+        entry.mesh.scale.setScalar(1);
+      });
     }
 
     function handlePointerMove(event) {
@@ -526,13 +584,20 @@ export default function ServiceNetworkCanvas({ stage, theme, onError }) {
       if (rect.width === 0 || rect.height === 0) {
         return;
       }
-      pointerTarget.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-      pointerTarget.y = -(((event.clientY - rect.top) / rect.height) * 2 - 1);
+      const nx = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      const ny = -(((event.clientY - rect.top) / rect.height) * 2 - 1);
+      pointerTarget.x = nx;
+      pointerTarget.y = ny;
+      pointerNdc.set(nx, ny);
+      pointerActive = true;
     }
 
     function handlePointerLeave() {
       pointerTarget.x = 0;
       pointerTarget.y = 0;
+      pointerNdc.set(0, 0);
+      pointerActive = false;
+      hoveredNode = null;
     }
 
     function handleVisibilityChange() {
