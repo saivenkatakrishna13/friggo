@@ -6,7 +6,7 @@
 
 I asked CodeZero in VS Code to inspect the backend and plan the user, incident and activity
 models. Its plan covered references, indexes, password protection, optimistic concurrency
-and offline tests. I used the plan as a checklist. Freebuff implemented the models.
+and offline tests. I used the plan as a checklist. Code0 implemented the models.
 
 The implementation was checked against the plan, including the User references, password
 serialization and incident indexes. All 46 original model tests passed offline. These tests
@@ -44,41 +44,41 @@ CodeZero performed a read-only review. Codex verified the changes with 287 isola
 local MongoDB checks, including inserting an incident between cursor requests, paging
 through equal priorities, and checking dashboard results after resolution and reopening.
 
-## Freebuff — implementation and testing
+## Code0 — implementation and testing
 
 ### 1. Database models and tests
 
-Freebuff implemented the User, Incident and IncidentActivity models, shared constants
+Code0 implemented the User, Incident and IncidentActivity models, shared constants
 and offline tests in [models.test.js](../server/tests/models.test.js). The tests cover
 relationships, index declarations and password hash protection. The resolution bug
 described in the Code0 review showed why both validation paths needed coverage.
 
 ### 2. Registration and sign-in
 
-Freebuff implemented password hashing, access tokens, request validation and rate limits.
+Code0 implemented password hashing, access tokens, request validation and rate limits.
 It connected these utilities to the [authentication service](../server/src/services/auth.service.js)
 and added tests for invalid credentials, permissions and repeated login attempts.
 
 ### 3. Incident search and dashboard
 
-Freebuff added filtering and pagination to the incident list and built the
+Code0 added filtering and pagination to the incident list and built the
 [dashboard service](../server/src/services/dashboard.service.js) for incident totals
 and recent reports. It added API tests for both features. The Code0 review above
 explains how the initial implementation changed after testing concurrent updates.
 
 ### 4. Incident workflow and interface
 
-Freebuff built the action dialogs and activity timeline on the
+Code0 built the action dialogs and activity timeline on the
 [incident detail page](../client/src/pages/IncidentDetailPage.jsx). It checked different
 roles against a mock API. For example, an engineer viewing another user's unassigned
 incident could claim it but could not edit, resolve or reopen it.
 
-Freebuff also improved keyboard focus, mobile inputs and lighting in the landing page's
+Code0 also improved keyboard focus, mobile inputs and lighting in the landing page's
 3D scene. It captured the [screenshots](screenshots/) using fictional data.
 
 ### 5. Browser and deployment checks
 
-Freebuff used Chromium to check sign-in redirects, incident workflows and the live
+Code0 used Chromium to check sign-in redirects, incident workflows and the live
 database status. Its [production verification report](PRODUCTION_VERIFICATION.md)
 records the results, including a registration that succeeded after the browser timed out.
 
