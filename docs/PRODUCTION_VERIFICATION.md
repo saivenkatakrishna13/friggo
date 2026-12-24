@@ -12,7 +12,7 @@ On 23 December 2026, Render deployed commit `49fdfb6` to the free Oregon service
 
 ## Local results
 
-Freebuff reported these checks using a disposable local database. The production-mode preflight returned HTTP 204 with the configured origin, PATCH and authorization support. A different origin did not receive matching CORS permission.
+Code0 reported these checks using a disposable local database. The production-mode preflight returned HTTP 204 with the configured origin, PATCH and authorization support. A different origin did not receive matching CORS permission.
 
 | Suite                                  | Result                                                                                                                                           | Status |
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------ |
@@ -40,7 +40,7 @@ Behind a proxy, the default can group users under the same login or registration
 
 ## Phase 8C live verification
 
-Freebuff ran the following production checks on 23 December 2026 using Chromium and fictional test data. The results describe the release before the corrections below. The local regression suite was rerun independently after review.
+Code0 ran the following production checks on 23 December 2026 using Chromium and fictional test data. The results describe the release before the corrections below. The local regression suite was rerun independently after review.
 
 ### Availability and configuration
 
@@ -156,7 +156,7 @@ The registration page also handles uncertain submission outcomes. The lost-respo
 
 ### Production records created
 
-- Freebuff reported four fictional engineer accounts, exceeding the two originally proposed. Two share a display name. A registration succeeded after a client timeout. A repeat submission for that email returned a conflict. No accounts were deleted during review.
+- Code0 reported four fictional engineer accounts, exceeding the two originally proposed. Two share a display name. A registration succeeded after a client timeout. A repeat submission for that email returned a conflict. No accounts were deleted during review.
 - Two incidents, `INC-0001` and `INC-0002`. Both are resolved.
 - One comment, and the normal activity entries from the status, priority, assignment and resolution changes.
 - No administrator account, no role change and no Atlas change.
@@ -171,7 +171,7 @@ The registration page also handles uncertain submission outcomes. The lost-respo
 
 ## Phase 8C follow-up review
 
-Freebuff ran a read-only production review and a full local regression pass on 23 December 2026. No production account, incident or setting was changed during this review.
+Code0 ran a read-only production review and a full local regression pass on 23 December 2026. No production account, incident or setting was changed during this review.
 
 ### Live read-only results
 
