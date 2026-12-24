@@ -1,19 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Loader2, Search, UserRound, X } from 'lucide-react';
+import { useAuth } from '@/auth/useAuth';
 import ErrorState from '@/components/common/ErrorState';
+import { EngineerListSkeleton } from '@/components/common/Skeletons';
 import UserAvatar from '@/components/common/UserAvatar';
 import { Input } from '@/components/ui/input';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useEngineers } from '@/hooks/useEngineers';
+import { buildEngineerLabels } from '@/utils/engineers';
 import { cn } from '@/lib/utils';
-
-function useDebouncedValue(value, delay = 250) {
-  const [debounced, setDebounced] = useState(value);
-  useEffect(() => {
-    const timer = window.setTimeout(() => setDebounced(value), delay);
-    return () => window.clearTimeout(timer);
-  }, [value, delay]);
-  return debounced;
-}
 
 const UNASSIGNED_OPTION_ID = 'unassigned';
 
@@ -36,6 +31,7 @@ export default function EngineerSelector({
   labelledBy,
   autoFocusSearch = false,
 }) {
+  const { user } = useAuth();
   const [search, setSearch] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
   const debouncedSearch = useDebouncedValue(search, 250);
@@ -49,7 +45,9 @@ export default function EngineerSelector({
     [query.data, excludeId]
   );
 
+  const labels = useMemo(() => buildEngineerLabels(options, user?.id), [options, user?.id]);
   const selected = options.find((engineer) => engineer.id === value) ?? null;
+  const selectedLabel = selected ? (labels.get(String(selected.id))?.label ?? selected.name) : null;
 
   // A name search should never highlight the unassign action.
   const showUnassign = allowUnassign && !search.trim();
@@ -65,7 +63,9 @@ export default function EngineerSelector({
   const activeId = searchPending ? null : (optionIds[safeActiveIndex] ?? null);
 
   useEffect(() => {
-    if (!activeId) {
+    // Follow the keyboard highlight only while the user works in the search
+    // field, so mounting the selector never scrolls the page.
+    if (!activeId || document.activeElement !== inputRef.current) {
       return;
     }
     const option = document.getElementById(`${listboxId}-option-${activeId}`);
@@ -197,7 +197,7 @@ export default function EngineerSelector({
       {selected ? (
         <p className="flex items-center gap-2 text-xs text-muted-foreground">
           <UserAvatar name={selected.name} size="sm" tone="primary" />
-          Selected: <span className="font-medium text-foreground">{selected.name}</span>
+          Selected: <span className="font-medium text-foreground">{selectedLabel}</span>
         </p>
       ) : null}
 
@@ -241,17 +241,7 @@ export default function EngineerSelector({
           </button>
         ) : null}
 
-        {query.isPending ? (
-          <div className="space-y-1.5 p-1" aria-hidden="true">
-            {Array.from({ length: 4 }, (_item, index) => (
-              <div key={index} className="flex items-center gap-2.5 px-1.5 py-1.5">
-                <span className="skeleton size-7 rounded-full bg-muted" />
-                <span className="skeleton h-3.5 w-32 rounded bg-muted" />
-              </div>
-            ))}
-            <span className="sr-only">Loading active engineers…</span>
-          </div>
-        ) : null}
+        {query.isPending ? <EngineerListSkeleton /> : null}
 
         {!query.isPending && options.length === 0 && !query.isError ? (
           <div className="flex items-center gap-2 px-2.5 py-4 text-sm text-muted-foreground">
@@ -291,7 +281,9 @@ export default function EngineerSelector({
               >
                 <UserAvatar name={engineer.name} size="sm" />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium">{engineer.name}</span>
+                  <span className="block truncate font-medium">
+                    {labels.get(String(engineer.id))?.label ?? engineer.name}
+                  </span>
                   {isCurrent ? (
                     <span className="block text-[11px] text-muted-foreground">
                       Current assignee

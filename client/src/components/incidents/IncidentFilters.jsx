@@ -1,4 +1,6 @@
-import { Filter, RotateCcw, Search } from 'lucide-react';
+import { useMemo } from 'react';
+import { Filter, RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
+import { useAuth } from '@/auth/useAuth';
 import { Button } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/input';
 import {
@@ -12,6 +14,7 @@ import {
   PRIORITY_LABELS,
   STATUS_LABELS,
 } from '@/utils/constants';
+import { buildEngineerLabels } from '@/utils/engineers';
 
 export default function IncidentFilters({
   values,
@@ -27,11 +30,26 @@ export default function IncidentFilters({
   onClearFilters,
   hasActiveFilters,
 }) {
+  const { user } = useAuth();
+  const engineerLabels = useMemo(
+    () => buildEngineerLabels(engineers, user?.id),
+    [engineers, user?.id]
+  );
+
+  function engineerLabel(engineer) {
+    return engineerLabels.get(String(engineer.id))?.label ?? engineer.name;
+  }
+
   return (
-    <section className="rounded-xl border border-border bg-card p-4" aria-label="Incident filters">
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
+    <section
+      className="surface-raised rounded-xl border border-border bg-card p-4 sm:p-5"
+      aria-label="Incident filters"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3.5">
         <div className="flex items-center gap-2">
-          <Filter className="size-4 text-primary" aria-hidden="true" />
+          <span className="flex size-7 items-center justify-center rounded-lg bg-accent text-primary">
+            <SlidersHorizontal className="size-3.5" aria-hidden="true" />
+          </span>
           <h2 className="text-sm font-semibold">Filters</h2>
           {hasActiveFilters ? (
             <span className="rounded-md border border-primary/30 bg-accent px-1.5 py-0.5 text-[10px] font-medium tracking-wide text-primary uppercase">
@@ -51,14 +69,14 @@ export default function IncidentFilters({
         </Button>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="sm:col-span-2">
+      <div className="grid grid-cols-1 gap-x-3 gap-y-3.5 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="sm:col-span-2 xl:col-span-2">
           <label htmlFor="incident-search" className="field-label">
             Search
           </label>
-          <div className="relative">
+          <div className="group relative">
             <Search
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground transition-colors group-focus-within:text-primary"
               aria-hidden="true"
             />
             <Input
@@ -68,7 +86,7 @@ export default function IncidentFilters({
               onChange={(event) => onSearchChange(event.target.value)}
               placeholder="Search number, title, description or service"
               maxLength={100}
-              className="pl-9"
+              className="h-11 pl-9 text-sm shadow-[var(--elevation-1)] sm:h-10"
             />
           </div>
         </div>
@@ -141,7 +159,7 @@ export default function IncidentFilters({
             <option value="unassigned">Unassigned</option>
             {engineers.map((engineer) => (
               <option key={engineer.id} value={engineer.id}>
-                {engineer.name}
+                {engineerLabel(engineer)}
               </option>
             ))}
           </Select>
@@ -160,7 +178,7 @@ export default function IncidentFilters({
             <option value="me">Reported by me</option>
             {engineers.map((engineer) => (
               <option key={engineer.id} value={engineer.id}>
-                {engineer.name}
+                {engineerLabel(engineer)}
               </option>
             ))}
           </Select>
@@ -260,10 +278,13 @@ export default function IncidentFilters({
         </p>
       ) : null}
 
-      <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">
-        Dates use UTC calendar days. The start date is included and the end date covers the whole
-        day.
-      </p>
+      <div className="mt-3.5 flex items-start gap-2 border-t border-border/70 pt-3 text-[11px] leading-relaxed text-muted-foreground">
+        <Filter className="mt-0.5 size-3 shrink-0" aria-hidden="true" />
+        <p>
+          Dates use UTC calendar days. The start date is included and the end date covers the whole
+          day.
+        </p>
+      </div>
     </section>
   );
 }

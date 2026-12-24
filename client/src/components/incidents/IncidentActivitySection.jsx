@@ -2,8 +2,9 @@ import { useMemo, useState } from 'react';
 import { Clock, Filter, History, Loader2 } from 'lucide-react';
 import ActivityTimeline from '@/components/incidents/ActivityTimeline';
 import CommentComposer from '@/components/incidents/CommentComposer';
+import EmptyState from '@/components/common/EmptyState';
 import ErrorState from '@/components/common/ErrorState';
-import Skeleton from '@/components/common/Skeleton';
+import { TimelineSkeleton } from '@/components/common/Skeletons';
 import { Button } from '@/components/ui/button';
 import { useEngineers } from '@/hooks/useEngineers';
 import { ACTIVITY_PAGE_LIMIT } from '@/utils/constants';
@@ -121,17 +122,8 @@ export default function IncidentActivitySection({
         </div>
 
         {timelineQuery.isPending ? (
-          <div className="mt-5 space-y-5" aria-hidden="true">
-            {Array.from({ length: 3 }, (_item, index) => (
-              <div key={index} className="flex gap-3">
-                <Skeleton className="size-7 shrink-0 rounded-full" />
-                <div className="flex-1 space-y-2">
-                  <Skeleton className="h-4 w-44" />
-                  <Skeleton className="h-3 w-32" />
-                  <Skeleton className="h-3 w-full" />
-                </div>
-              </div>
-            ))}
+          <div className="mt-5">
+            <TimelineSkeleton rows={3} />
           </div>
         ) : null}
 
@@ -150,18 +142,34 @@ export default function IncidentActivitySection({
         {!timelineQuery.isPending && !timelineQuery.isError ? (
           <>
             {activities.length === 0 ? (
-              <div className="mt-4 flex items-center gap-3 rounded-lg border border-dashed border-border px-4 py-5">
-                <Clock className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                <p className="text-sm text-muted-foreground">No activity recorded yet.</p>
-              </div>
+              <EmptyState
+                className="mt-4"
+                compact
+                illustration="activity"
+                title="No activity recorded yet"
+                description="Status changes, assignment updates and comments appear here as they happen."
+              />
             ) : visible.length === 0 ? (
-              <div className="mt-4 flex items-center gap-3 rounded-lg border border-dashed border-border px-4 py-5">
-                <Clock className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                <p className="text-sm text-muted-foreground">
-                  No loaded activity matches this filter.{' '}
-                  {hasMore ? 'Load more to include older events.' : ''}
-                </p>
-              </div>
+              <EmptyState
+                className="mt-4"
+                compact
+                illustration="activity"
+                title="No loaded activity matches this filter"
+                description={`No loaded activity matches this filter. ${
+                  hasMore ? 'Load more to include older events.' : ''
+                }`}
+                action={
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setFilter('all')}
+                  >
+                    <Clock aria-hidden="true" />
+                    Show all activity
+                  </Button>
+                }
+              />
             ) : (
               <div className="mt-5">
                 <ActivityTimeline activities={visible} resolveUser={resolveUser} />

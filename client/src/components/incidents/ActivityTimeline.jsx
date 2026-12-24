@@ -35,6 +35,59 @@ const ACTION_ICONS = {
   reopened: RotateCcw,
 };
 
+const ACTION_TONES = {
+  incident_created: {
+    color: 'var(--info)',
+    background: 'var(--info-surface)',
+    borderColor: 'var(--info-border)',
+  },
+  incident_updated: {
+    color: 'var(--muted-foreground)',
+    background: 'var(--muted)',
+    borderColor: 'var(--border)',
+  },
+  status_changed: {
+    color: 'var(--status-investigating)',
+    background: 'var(--status-investigating-bg)',
+    borderColor: 'var(--status-investigating-border)',
+  },
+  priority_changed: {
+    color: 'var(--priority-p2)',
+    background: 'var(--priority-p2-bg)',
+    borderColor: 'var(--priority-p2-border)',
+  },
+  assigned: {
+    color: 'var(--primary)',
+    background: 'var(--accent)',
+    borderColor: 'var(--border)',
+  },
+  reassigned: {
+    color: 'var(--primary)',
+    background: 'var(--accent)',
+    borderColor: 'var(--border)',
+  },
+  unassigned: {
+    color: 'var(--muted-foreground)',
+    background: 'var(--muted)',
+    borderColor: 'var(--border)',
+  },
+  comment_added: {
+    color: 'var(--cyan)',
+    background: 'var(--info-surface)',
+    borderColor: 'var(--info-border)',
+  },
+  resolved: {
+    color: 'var(--success)',
+    background: 'var(--success-surface)',
+    borderColor: 'var(--success-border)',
+  },
+  reopened: {
+    color: 'var(--warning)',
+    background: 'var(--warning-surface)',
+    borderColor: 'var(--warning-border)',
+  },
+};
+
 const ACTION_LABELS = {
   ...ACTIVITY_ACTION_LABELS,
   assigned: 'Assigned',
@@ -106,9 +159,14 @@ const LONG_FIELDS = new Set(['description', 'resolutionNotes']);
 
 export default function ActivityTimeline({ activities, resolveUser }) {
   return (
-    <ol className="relative space-y-5 border-l border-border pl-6">
+    <ol className="relative space-y-5 pl-6">
+      <span
+        aria-hidden="true"
+        className="timeline-line pointer-events-none absolute top-0 bottom-0 left-0 w-px"
+      />
       {activities.map((activity) => {
         const Icon = ACTION_ICONS[activity.action] ?? Clock;
+        const tone = ACTION_TONES[activity.action] ?? ACTION_TONES.incident_updated;
         const actorName = activity.actor?.name || 'Unknown user';
         const changes = Array.isArray(activity.changes) ? activity.changes : [];
         const message = typeof activity.message === 'string' ? activity.message : '';
@@ -120,7 +178,14 @@ export default function ActivityTimeline({ activities, resolveUser }) {
 
         return (
           <li key={activity.id} className="timeline-enter relative">
-            <span className="absolute top-0 -left-[37px] flex size-7 items-center justify-center rounded-full border border-border bg-surface text-muted-foreground">
+            <span
+              className="absolute top-0 -left-[37px] flex size-7 items-center justify-center rounded-full border shadow-[var(--elevation-1)]"
+              style={{
+                color: tone.color,
+                backgroundColor: tone.background,
+                borderColor: tone.borderColor,
+              }}
+            >
               <Icon className="size-3.5" aria-hidden="true" />
             </span>
 
@@ -153,7 +218,7 @@ export default function ActivityTimeline({ activities, resolveUser }) {
                 <p
                   className={
                     isComment
-                      ? 'mt-2 rounded-lg border border-border bg-surface/60 px-3 py-2 text-sm leading-relaxed break-words whitespace-pre-wrap text-secondary-foreground'
+                      ? 'mt-2 rounded-xl border border-border bg-surface/70 px-3.5 py-2.5 text-sm leading-relaxed break-words whitespace-pre-wrap text-secondary-foreground shadow-[var(--elevation-1)]'
                       : 'mt-2 text-sm leading-relaxed break-words whitespace-pre-wrap text-secondary-foreground'
                   }
                 >

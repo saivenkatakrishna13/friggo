@@ -1,11 +1,13 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
   ArrowRight,
+  Check,
   CheckCircle2,
   ChevronRight,
+  Copy,
   FileText,
   Loader2,
   MessageSquare,
@@ -26,11 +28,13 @@ import StatusTransitionDialog from '@/components/incidents/StatusTransitionDialo
 import CategoryBadge from '@/components/common/CategoryBadge';
 import ErrorState from '@/components/common/ErrorState';
 import PriorityBadge from '@/components/common/PriorityBadge';
-import Skeleton from '@/components/common/Skeleton';
+import { IncidentDetailSkeleton } from '@/components/common/Skeletons';
 import StatusBadge from '@/components/common/StatusBadge';
 import UserAvatar from '@/components/common/UserAvatar';
 import { Button } from '@/components/ui/button';
 import { fetchIncident } from '@/api/incidents';
+import { copyToClipboard } from '@/lib/clipboard';
+import { useToast } from '@/toast/useToast';
 import {
   useActivityPageSync,
   useIncident,
@@ -39,7 +43,7 @@ import {
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useAuth } from '@/auth/useAuth';
 import { ACTIVITY_PAGE_LIMIT } from '@/utils/constants';
-import { formatUtcDateTime } from '@/utils/format';
+import { formatRelativeTime, formatUtcDateTime } from '@/utils/format';
 import {
   canEditIncident,
   canUpdatePriority,
@@ -102,63 +106,57 @@ function MissingIncident({ back }) {
   );
 }
 
-function DetailSkeleton({ back }) {
+function BackLink({ back }) {
   return (
-    <div className="space-y-4" aria-hidden="true">
-      <Link
-        to={back.path}
-        className="inline-flex items-center gap-1.5 rounded-md text-sm text-muted-foreground transition-colors hover:text-foreground"
-      >
-        <ArrowLeft className="size-4" aria-hidden="true" />
-        {back.label}
-      </Link>
-      <div className="rounded-xl border border-border bg-card p-5">
-        <div className="flex gap-2">
-          <Skeleton className="h-5 w-24" />
-          <Skeleton className="h-5 w-20" />
-          <Skeleton className="h-5 w-12" />
-        </div>
-        <Skeleton className="mt-4 h-7 w-3/4" />
-        <Skeleton className="mt-3 h-4 w-48" />
-      </div>
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="space-y-4">
-          <div className="rounded-xl border border-border bg-card p-5">
-            <Skeleton className="h-4 w-26" />
-            <Skeleton className="mt-4 h-4 w-full" />
-            <Skeleton className="mt-2 h-4 w-5/6" />
-            <Skeleton className="mt-2 h-4 w-2/3" />
-          </div>
-          <div className="rounded-xl border border-border bg-card p-5">
-            <Skeleton className="h-4 w-36" />
-            <div className="mt-4 space-y-4">
-              {Array.from({ length: 3 }, (_item, index) => (
-                <div key={index} className="flex gap-3">
-                  <Skeleton className="size-7 shrink-0 rounded-full" />
-                  <div className="flex-1 space-y-2">
-                    <Skeleton className="h-4 w-40" />
-                    <Skeleton className="h-3 w-28" />
-                    <Skeleton className="h-3 w-full" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-        <div className="space-y-4">
-          <div className="rounded-xl border border-border bg-card p-5">
-            <Skeleton className="h-4 w-24" />
-            <Skeleton className="mt-4 h-4 w-full" />
-            <Skeleton className="mt-3 h-4 w-full" />
-          </div>
-          <div className="rounded-xl border border-border bg-card p-5">
-            <Skeleton className="h-4 w-28" />
-            <Skeleton className="mt-4 h-4 w-full" />
-            <Skeleton className="mt-3 h-4 w-4/5" />
-          </div>
-        </div>
-      </div>
-    </div>
+    <Link
+      to={back.path}
+      className="inline-flex items-center gap-1.5 rounded-md text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+    >
+      <ArrowLeft className="size-4" aria-hidden="true" />
+      {back.label}
+    </Link>
+  );
+}
+
+function IncidentNumberCopy({ incidentNumber }) {
+  const { toast } = useToast();
+  const [copied, setCopied] = useState(false);
+  const timerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) {
+        window.clearTimeout(timerRef.current);
+      }
+    };
+  }, []);
+
+  async function handleCopy() {
+    try {
+      await copyToClipboard(incidentNumber);
+      setCopied(true);
+      toast.success('Incident number copied.');
+      window.clearTimeout(timerRef.current);
+      timerRef.current = window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      toast.error(`Could not copy. Incident number: ${incidentNumber}`);
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={handleCopy}
+      aria-label={copied ? 'Incident number copied' : 'Copy incident number'}
+      title="Copy incident number"
+      className="inline-flex size-10 cursor-pointer items-center justify-center rounded-lg border border-border bg-background text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:size-7"
+    >
+      {copied ? (
+        <Check className="size-3.5 text-[var(--success)]" aria-hidden="true" />
+      ) : (
+        <Copy className="size-3.5" aria-hidden="true" />
+      )}
+    </button>
   );
 }
 
@@ -264,7 +262,12 @@ function IncidentWorkspace({ id }) {
   }
 
   if (incidentQuery.isPending) {
-    return <DetailSkeleton back={back} />;
+    return (
+      <div className="space-y-4">
+        <BackLink back={back} />
+        <IncidentDetailSkeleton />
+      </div>
+    );
   }
 
   if (incidentQuery.isError) {
@@ -274,13 +277,7 @@ function IncidentWorkspace({ id }) {
 
     return (
       <div className="mx-auto max-w-3xl space-y-4">
-        <Link
-          to={back.path}
-          className="inline-flex items-center gap-1.5 rounded-md text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-        >
-          <ArrowLeft className="size-4" aria-hidden="true" />
-          {back.label}
-        </Link>
+        <BackLink back={back} />
         <ErrorState
           error={incidentQuery.error}
           title="Incident could not be loaded"
@@ -328,13 +325,7 @@ function IncidentWorkspace({ id }) {
 
   return (
     <div className="space-y-4">
-      <Link
-        to={back.path}
-        className="inline-flex items-center gap-1.5 rounded-md text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-      >
-        <ArrowLeft className="size-4" aria-hidden="true" />
-        {back.label}
-      </Link>
+      <BackLink back={back} />
 
       <nav aria-label="Breadcrumb">
         <ol className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
@@ -366,12 +357,27 @@ function IncidentWorkspace({ id }) {
         </ol>
       </nav>
 
-      <header className="rounded-xl border border-border bg-card p-5">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="mono-id text-muted-foreground">{incident.incidentNumber}</span>
-          <StatusBadge status={incident.status} />
-          <PriorityBadge priority={incident.priority} showDescriptor />
-          <CategoryBadge category={incident.category} />
+      <header className="surface-raised relative overflow-hidden rounded-xl border border-border bg-card p-5">
+        <span
+          aria-hidden="true"
+          className="absolute inset-x-0 top-0 h-0.5"
+          style={{
+            background:
+              'linear-gradient(to right, var(--priority-' +
+              (incident.priority?.toLowerCase() ?? 'p4') +
+              '), transparent 70%)',
+          }}
+        />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="mono-id rounded border border-border/70 bg-background/60 px-1.5 py-0.5 text-muted-foreground">
+              {incident.incidentNumber}
+            </span>
+            <StatusBadge status={incident.status} />
+            <PriorityBadge priority={incident.priority} showDescriptor />
+            <CategoryBadge category={incident.category} />
+          </div>
+          <IncidentNumberCopy incidentNumber={incident.incidentNumber} />
         </div>
         <h1 className="mt-3 text-2xl font-semibold tracking-tight break-words">{incident.title}</h1>
         <p className="mt-2 text-sm text-muted-foreground">
@@ -379,6 +385,21 @@ function IncidentWorkspace({ id }) {
           <span className="font-medium break-words text-secondary-foreground">
             {incident.affectedService}
           </span>
+        </p>
+        <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+          <span title={formatUtcDateTime(incident.createdAt)}>
+            Opened {formatRelativeTime(incident.createdAt)}
+          </span>
+          <span aria-hidden="true">·</span>
+          <span title={formatUtcDateTime(incident.updatedAt)}>
+            Updated {formatRelativeTime(incident.updatedAt)}
+          </span>
+          {incident.reportedBy?.name ? (
+            <>
+              <span aria-hidden="true">·</span>
+              <span>Reported by {incident.reportedBy.name}</span>
+            </>
+          ) : null}
         </p>
         {resolvedRestriction ? (
           <p className="mt-3 flex items-start gap-2 rounded-lg border border-[var(--success-border)] bg-[var(--success-surface)] px-3 py-2 text-xs text-secondary-foreground">

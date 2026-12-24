@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
-import { AlertTriangle, Inbox, Plus, RefreshCw, SearchX } from 'lucide-react';
+import { AlertTriangle, Plus, RefreshCw } from 'lucide-react';
 import { useAuth } from '@/auth/useAuth';
+import ActiveFilterChips from '@/components/incidents/ActiveFilterChips';
+import EmptyState from '@/components/common/EmptyState';
 import ErrorState from '@/components/common/ErrorState';
 import PaginationControls from '@/components/common/PaginationControls';
-import Skeleton from '@/components/common/Skeleton';
+import { IncidentListSkeleton } from '@/components/common/Skeletons';
 import IncidentCards from '@/components/incidents/IncidentCards';
 import IncidentFilters from '@/components/incidents/IncidentFilters';
 import IncidentTable from '@/components/incidents/IncidentTable';
@@ -14,47 +16,11 @@ import { useEngineers } from '@/hooks/useEngineers';
 import { useIncidents } from '@/hooks/useIncidents';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { DEFAULT_LIST_STATE, LIST_PAGE_LIMITS } from '@/utils/constants';
+import { buildFilterChips } from '@/utils/incidentFilters';
 import { formatCount } from '@/utils/format';
 import { clearListFilters, readIncidentListState } from '@/utils/incidentQuery';
 import { validateDateRange } from '@/utils/validation';
 import { cn } from '@/lib/utils';
-
-function ListSkeleton() {
-  return (
-    <div className="space-y-3" aria-hidden="true">
-      <div className="hidden rounded-xl border border-border bg-card xl:block">
-        <div className="border-b border-border p-4">
-          <Skeleton className="h-4 w-full max-w-xl" />
-        </div>
-        {Array.from({ length: 5 }, (_item, index) => (
-          <div
-            key={index}
-            className="flex items-center gap-4 border-b border-border p-4 last:border-b-0"
-          >
-            <Skeleton className="h-4 w-36" />
-            <Skeleton className="h-5 w-24" />
-            <Skeleton className="h-5 w-16" />
-            <Skeleton className="h-5 w-24" />
-            <Skeleton className="h-4 w-28" />
-          </div>
-        ))}
-      </div>
-      <div className="space-y-3 xl:hidden">
-        {Array.from({ length: 3 }, (_item, index) => (
-          <div key={index} className="rounded-xl border border-border bg-card p-4">
-            <Skeleton className="h-3 w-24" />
-            <Skeleton className="mt-2 h-4 w-3/4" />
-            <div className="mt-3 flex gap-2">
-              <Skeleton className="h-5 w-20" />
-              <Skeleton className="h-5 w-12" />
-            </div>
-            <Skeleton className="mt-3 h-3 w-full" />
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 export default function IncidentsPage() {
   usePageTitle('Incidents');
@@ -224,6 +190,36 @@ export default function IncidentsPage() {
     setSearchParams(clearListFilters(searchParams), { replace: false });
   }
 
+  function handleRemoveChip(key) {
+    if (key === 'search') {
+      setSearchInput('');
+      lastUrlSearchRef.current = '';
+      updateParams({ search: undefined }, { resetPage: true });
+      return;
+    }
+    if (key === 'from' || key === 'to') {
+      const nextFrom = key === 'from' ? '' : fromInput;
+      const nextTo = key === 'to' ? '' : toInput;
+      if (key === 'from') {
+        setFromInput('');
+      } else {
+        setToInput('');
+      }
+      const nextErrors = validateDateRange(nextFrom, nextTo);
+      setDateErrors(nextErrors);
+      if (Object.keys(nextErrors).length === 0) {
+        updateParams({ from: nextFrom || undefined, to: nextTo || undefined }, { resetPage: true });
+      }
+      return;
+    }
+    handleFilterChange(key, '');
+  }
+
+  const filterChips = useMemo(
+    () => buildFilterChips(listState, engineerOptions, user),
+    [listState, engineerOptions, user]
+  );
+
   const hasDateIssue = listState.hasDateErrors || Object.keys(dateErrors).length > 0;
   const data = incidentsQuery.data;
   const pagination = data?.pagination;
@@ -295,6 +291,10 @@ export default function IncidentsPage() {
         hasActiveFilters={listState.hasActiveFilters}
       />
 
+      {listState.hasActiveFilters ? (
+        <ActiveFilterChips chips={filterChips} onRemove={handleRemoveChip} />
+      ) : null}
+
       {hasDateIssue ? (
         <div
           role="status"
@@ -314,7 +314,7 @@ export default function IncidentsPage() {
         </div>
       ) : null}
 
-      {!hasDateIssue && incidentsQuery.isPending ? <ListSkeleton /> : null}
+      {!hasDateIssue && incidentsQuery.isPending ? <IncidentListSkeleton /> : null}
 
       {!hasDateIssue && incidentsQuery.isError ? (
         <ErrorState
@@ -357,60 +357,41 @@ export default function IncidentsPage() {
 
           {incidents.length === 0 ? (
             totalItems > 0 ? (
-              <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-surface/40 px-4 py-10 text-center">
-                <span className="flex size-11 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-                  <SearchX className="size-5" aria-hidden="true" />
-                </span>
-                <h2 className="mt-3 text-sm font-semibold">No incidents on this page</h2>
-                <p className="mt-1 max-w-md text-sm text-muted-foreground">
-                  There are matching incidents, but none on page {currentPage}. Go to the first page
-                  to see them.
-                </p>
-                <Button
-                  type="button"
-                  size="sm"
-                  className="mt-4"
-                  onClick={() => handlePageChange(1)}
-                >
-                  Go to first page
-                </Button>
-              </div>
+              <EmptyState
+                illustration="search"
+                title="No incidents on this page"
+                description={`There are matching incidents, but none on page ${currentPage}. Go to the first page to see them.`}
+                action={
+                  <Button type="button" size="sm" onClick={() => handlePageChange(1)}>
+                    Go to first page
+                  </Button>
+                }
+              />
             ) : listState.hasActiveFilters ? (
-              <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-surface/40 px-4 py-10 text-center">
-                <span className="flex size-11 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-                  <SearchX className="size-5" aria-hidden="true" />
-                </span>
-                <h2 className="mt-3 text-sm font-semibold">No incidents match your filters</h2>
-                <p className="mt-1 max-w-md text-sm text-muted-foreground">
-                  Try a different search, widen the date range or clear filters to see the full
-                  queue.
-                </p>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="mt-4"
-                  onClick={handleClearFilters}
-                >
-                  Clear filters
-                </Button>
-              </div>
+              <EmptyState
+                illustration="search"
+                title="No incidents match your filters"
+                description="Try a different search, widen the date range or clear filters to see the full queue."
+                action={
+                  <Button type="button" variant="outline" size="sm" onClick={handleClearFilters}>
+                    Clear filters
+                  </Button>
+                }
+              />
             ) : (
-              <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-surface/40 px-4 py-10 text-center">
-                <span className="flex size-11 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-                  <Inbox className="size-5" aria-hidden="true" />
-                </span>
-                <h2 className="mt-3 text-sm font-semibold">No incidents yet</h2>
-                <p className="mt-1 max-w-md text-sm text-muted-foreground">
-                  Create the first incident to start the shared record for your team.
-                </p>
-                <Button asChild size="sm" className="mt-4">
-                  <Link to="/incidents/new" state={{ from: listPath }}>
-                    <Plus aria-hidden="true" />
-                    New incident
-                  </Link>
-                </Button>
-              </div>
+              <EmptyState
+                illustration="inbox"
+                title="No incidents yet"
+                description="Create the first incident to start the shared record for your team."
+                action={
+                  <Button asChild size="sm">
+                    <Link to="/incidents/new" state={{ from: listPath }}>
+                      <Plus aria-hidden="true" />
+                      New incident
+                    </Link>
+                  </Button>
+                }
+              />
             )
           ) : (
             <>
